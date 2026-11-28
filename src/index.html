@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LANDSLIDE — a thirty-week election simulator</title>
+<meta name="description" content="Run a thirty-week election campaign. Woo six voter blocs, survive scandals, out-debate your rivals, and win 120 seats. A political strategy game.">
+<meta name="theme-color" content="#080c14">
+<meta property="og:title" content="LANDSLIDE — a thirty-week election simulator">
+<meta property="og:description" content="Thirty weeks. One country. No second chances.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080c14'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='18' fill='%23f2b134' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="intro">
+    <div class="masthead">
+      <span class="kicker">An election simulator &middot; 30 weeks &middot; 120 seats</span>
+      <div class="row">
+        <h1 class="title">Land<em>slide</em></h1>
+        <p class="tagline">You have thirty weeks, a party with a rented office, and <b>one country that is not sure about you</b>. Win 61 of 120 seats. Everything is a trade-off.</p>
+      </div>
+    </div>
+
+    <div class="introGrid">
+      <div class="card">
+        <h3>Your campaign</h3>
+        <p class="sub">Names are yours. Everything else has consequences.</p>
+        <div class="field">
+          <label for="f-party">Party</label>
+          <input id="f-party" type="text" maxlength="30" value="The Lighthouse Party" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-cand">Candidate</label>
+          <input id="f-cand" type="text" maxlength="26" placeholder="Your name" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Where your instincts sit</label>
+          <div class="choices" id="f-preset"></div>
+        </div>
+        <div class="field">
+          <label>Difficulty</label>
+          <div class="choices" id="f-diff"></div>
+        </div>
+        <button class="btn" id="start">Start the campaign &rarr;</button>
+      </div>
+
+      <div class="card">
+        <h3>How it works</h3>
+        <p class="sub">Every week: one move, and usually one piece of bad news.</p>
+        <div class="rules" style="grid-template-columns:1fr;margin-top:0">
+          <div class="rule"><b>Six blocs decide it</b><span>Young renters, foundry workers, suburban middles, enterprise, the rural shires and the public sector. Each cares about different things.</span></div>
+          <div class="rule"><b>Your platform is the hand you play</b><span>Move it during the campaign and some blocs love you, others don't. Move it back too soon and the archive clips eat you.</span></div>
+          <div class="rule"><b>Seats, not votes</b><span>120 constituencies across six types. You can win the popular vote and still lose the country.</span></div>
+        </div>
+        <div class="rule" style="margin-top:14px"><b>Your opposition</b><span>Vic Granger wants the flag, the border and the foundry towns. Dr Ines Vale wants the cities, the spreadsheet and your job. They are both better funded than you.</span></div>
+      </div>
+
+      <div class="rules">
+        <div class="rule"><b>One move a week</b><span>Rallies, ads, doors, policy, press, prep, oppo research — or sleep.</span></div>
+        <div class="rule"><b>Watch your energy</b><span>Run yourself into the ground and you will gaffe on camera. Not a matter of luck.</span></div>
+        <div class="rule"><b>Week 22 is the debate</b><span>Three questions. Whatever you've rehearsed is what you'll have.</span></div>
+      </div>
+    </div>
+    <p class="footnote">Everything here is fiction. Any resemblance to real politicians is the point.</p>
+  </section>
+
+  <section id="game" class="hide"></section>
+  <section id="results" class="hide"></section>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

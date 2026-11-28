@@ -1,0 +1,2499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LANDSLIDE — a thirty-week election simulator</title>
+<meta name="description" content="Run a thirty-week election campaign. Woo six voter blocs, survive scandals, out-debate your rivals, and win 120 seats. A political strategy game.">
+<meta name="theme-color" content="#080c14">
+<meta property="og:title" content="LANDSLIDE — a thirty-week election simulator">
+<meta property="og:description" content="Thirty weeks. One country. No second chances.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080c14'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='18' fill='%23f2b134' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#080c14;
+  --ink2:#0d1420;
+  --panel:rgba(255,255,255,.035);
+  --panel2:rgba(255,255,255,.055);
+  --line:rgba(255,255,255,.10);
+  --line2:rgba(255,255,255,.16);
+  --cream:#f2ece1;
+  --muted:#939cad;
+  --amber:#f2b134;
+  --amber-dim:#a87c22;
+  --red:#e2553d;
+  --teal:#3ad9c0;
+  --blue:#7d97f8;
+  --green:#7bc96f;
+  --serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink);
+  color:var(--cream);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 500px at 15% -10%,rgba(242,177,52,.13),transparent 60%),
+    radial-gradient(700px 500px at 100% 0%,rgba(125,151,248,.10),transparent 60%),
+    radial-gradient(900px 700px at 50% 120%,rgba(226,85,61,.07),transparent 60%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.30'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+#app{position:relative;z-index:2}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.1}
+.kicker{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--amber);display:block;
+}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.hide{display:none!important}
+
+/* ---------- INTRO ---------- */
+#intro{max-width:1080px;margin:0 auto;padding:56px 24px 80px}
+.masthead{border-bottom:2px solid var(--line2);padding-bottom:22px;margin-bottom:26px}
+.masthead .row{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+h1.title{
+  font-family:var(--serif);font-size:clamp(54px,11vw,116px);letter-spacing:-.03em;line-height:.86;
+  font-weight:600;margin:10px 0 0;
+}
+h1.title em{font-style:italic;color:var(--amber)}
+.tagline{color:var(--muted);max-width:34ch;font-size:14.5px;line-height:1.5}
+.tagline b{color:var(--cream);font-weight:600}
+.introGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{font-family:var(--serif);font-size:20px;margin-bottom:4px}
+.card p.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.field{margin-bottom:14px}
+.field label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+input[type=text]{
+  width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line2);border-radius:9px;
+  color:var(--cream);padding:11px 13px;font-family:var(--sans);font-size:15px;outline:none;
+}
+input[type=text]:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(242,177,52,.14)}
+.choices{display:grid;gap:8px}
+.choice{
+  display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+  transition:.15s ease;
+}
+.choice:hover{background:rgba(255,255,255,.06);border-color:var(--line2)}
+.choice.on{border-color:var(--amber);background:rgba(242,177,52,.10);box-shadow:inset 0 0 0 1px rgba(242,177,52,.35)}
+.choice .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line2);flex:none;margin-top:2px;position:relative}
+.choice.on .dot{border-color:var(--amber)}
+.choice.on .dot::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--amber)}
+.choice .t{font-weight:600;font-size:13.5px;display:block}
+.choice .d{color:var(--muted);font-size:12px;display:block;margin-top:1px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--amber);color:#141002;border:0;border-radius:11px;padding:14px 22px;
+  font-weight:700;font-size:14.5px;letter-spacing:.01em;transition:.15s ease;width:100%;
+}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--cream);font-weight:600}
+.btn.ghost:hover{background:rgba(255,255,255,.06)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+.rules{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:2px}
+.rule{border-left:2px solid var(--amber-dim);padding-left:13px}
+.rule b{display:block;font-size:13px;margin-bottom:2px}
+.rule span{color:var(--muted);font-size:12.5px;line-height:1.4}
+.footnote{margin-top:22px;color:#616b7d;font-size:11.5px;text-align:center}
+
+/* ---------- GAME ---------- */
+#game{max-width:1440px;margin:0 auto;padding:0 20px 40px}
+.topbar{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:14px 0 12px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,rgba(8,12,20,.97),rgba(8,12,20,.86));backdrop-filter:blur(10px);
+}
+.brand{font-family:var(--serif);font-size:20px;letter-spacing:.01em}
+.brand span{color:var(--amber)}
+.topbar .spacer{flex:1}
+.weekbadge{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.weekbadge b{color:var(--cream);font-size:15px}
+.countdown{display:flex;gap:3px}
+.countdown i{width:4px;height:15px;border-radius:2px;background:var(--line2);display:block}
+.countdown i.done{background:var(--amber-dim)}
+.countdown i.now{background:var(--amber)}
+
+.grid{display:grid;grid-template-columns:262px minmax(0,1fr) 318px;gap:18px;margin-top:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+.panel.tight{padding:12px}
+.panel h4{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:11px;font-weight:500}
+
+/* candidate */
+.cand{display:flex;gap:12px;align-items:center}
+.cand .face{
+  width:46px;height:46px;border-radius:12px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--amber),#c9762b);color:#1a1204;font-weight:800;font-size:17px;
+  font-family:var(--serif);
+}
+.cand .who{min-width:0}
+.cand .who b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand .who span{display:block;font-size:11.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+
+/* stats */
+.stat{margin-bottom:11px}
+.stat:last-child{margin-bottom:0}
+.stat .lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--muted);margin-bottom:5px}
+.stat .lbl b{font-family:var(--mono);font-size:12.5px;color:var(--cream);font-weight:600}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.bar i.amber{background:linear-gradient(90deg,var(--amber-dim),var(--amber))}
+.bar i.teal{background:linear-gradient(90deg,#1f8b7d,var(--teal))}
+.bar i.blue{background:linear-gradient(90deg,#43559e,var(--blue))}
+.bar i.red{background:linear-gradient(90deg,#8e3225,var(--red))}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;
+  padding:2px 7px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);
+}
+.pill.up{color:var(--green);border-color:rgba(123,201,111,.4);background:rgba(123,201,111,.10)}
+.pill.down{color:var(--red);border-color:rgba(226,85,61,.4);background:rgba(226,85,61,.10)}
+
+/* blocs */
+.bloc{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:10px}
+.bloc:last-child{margin-bottom:0}
+.bloc .n{font-size:12px;color:#c8cedb}
+.bloc .p{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.bloc .track{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.bloc .track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .5s ease}
+.bloc .track em{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.45)}
+
+/* platform rows */
+.ax{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:11.8px}
+.ax:last-child{border:0}
+.axn{color:#c8cedb}
+.axv{font-family:var(--mono);font-size:10px;color:var(--amber);text-align:right;letter-spacing:.02em}
+
+/* policy picker */
+.polrow{padding:12px 0;border-bottom:1px dashed rgba(255,255,255,.09)}
+.polrow:last-of-type{border-bottom:0}
+.polhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.polhead b{font-size:13.5px}
+.polhead span{font-family:var(--mono);font-size:10.5px;color:var(--amber);letter-spacing:.04em;text-transform:uppercase}
+.polbtns{display:flex;gap:7px}
+.polbtns button{
+  flex:1;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:9px;
+  padding:9px 10px;font-size:12px;color:#cfd5df;transition:.14s ease;text-align:center;
+}
+.polbtns button:hover:not(:disabled){background:rgba(242,177,52,.10);border-color:rgba(242,177,52,.45);color:var(--cream)}
+.polbtns button:disabled{opacity:.3;cursor:not-allowed}
+
+/* main stage */
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ticker{
+  display:flex;align-items:center;gap:10px;padding:9px 15px;border-bottom:1px solid var(--line);
+  background:rgba(0,0,0,.25);overflow:hidden;
+}
+.ticker .live{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--red);border:1px solid rgba(226,85,61,.5);border-radius:3px;padding:2px 5px;flex:none}
+.ticker .txt{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stagebody{padding:22px 24px 24px}
+.stage h2{font-family:var(--serif);font-size:clamp(22px,2.4vw,30px);letter-spacing:-.01em;margin-bottom:6px}
+.stage .lede{color:var(--muted);font-size:13.5px;margin:0 0 18px;max-width:62ch}
+
+/* actions */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.act{
+  text-align:left;background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:12px;
+  padding:12px 13px;transition:.14s ease;position:relative;
+}
+.act:hover:not(:disabled){background:rgba(255,255,255,.065);border-color:var(--line2);transform:translateY(-1px)}
+.act:disabled{opacity:.36;cursor:not-allowed}
+.act .h{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.act .ico{font-size:15px;line-height:1}
+.act .nm{font-weight:650;font-size:13.5px}
+.act .ds{color:var(--muted);font-size:11.8px;line-height:1.35}
+.act .cost{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.chip{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;padding:1.5px 5px;border-radius:4px;
+  background:rgba(255,255,255,.06);color:#a9b2c2;border:1px solid rgba(255,255,255,.07);
+}
+.chip.e{color:var(--teal);border-color:rgba(58,217,192,.25);background:rgba(58,217,192,.08)}
+.chip.m{color:var(--amber);border-color:rgba(242,177,52,.25);background:rgba(242,177,52,.08)}
+
+/* event */
+.event .kicker{margin-bottom:8px}
+.event h2{margin-bottom:10px}
+.event .body{font-size:14.5px;color:#d5dae3;line-height:1.6;max-width:66ch;margin-bottom:18px}
+.event .body p{margin:0 0 10px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{
+  text-align:left;background:rgba(255,255,255,.028);border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+  transition:.14s ease;display:block;width:100%;
+}
+.opt:hover{background:rgba(242,177,52,.09);border-color:rgba(242,177,52,.45);transform:translateX(2px)}
+.opt b{display:block;font-size:13.8px;font-weight:650;margin-bottom:2px}
+.opt span{color:var(--muted);font-size:12px;line-height:1.4;display:block}
+
+/* outcome flash */
+.flash{
+  border-left:2px solid var(--amber);background:rgba(242,177,52,.06);border-radius:0 10px 10px 0;
+  padding:12px 15px;margin:0 0 4px;font-size:13.5px;line-height:1.55;color:#e6e1d6;
+}
+.deltas{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.delta{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:99px;border:1px solid}
+.delta.g{color:var(--green);border-color:rgba(123,201,111,.35);background:rgba(123,201,111,.1)}
+.delta.b{color:var(--red);border-color:rgba(226,85,61,.35);background:rgba(226,85,61,.1)}
+.delta.n{color:var(--muted);border-color:var(--line)}
+
+/* right column */
+.chart{width:100%;display:block;overflow:visible}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:9px;height:2.5px;border-radius:2px;display:block}
+
+.stand{display:grid;grid-template-columns:auto 1fr auto;gap:4px 9px;align-items:center;margin-bottom:9px}
+.stand:last-child{margin-bottom:0}
+.stand .who{font-size:12px}
+.stand .nm b{font-weight:600}
+.stand .nm em{font-style:normal;color:var(--muted);font-size:10.5px;display:block;font-family:var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.stand .num{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.stand .sw{width:8px;height:8px;border-radius:2px}
+.seatbar{display:flex;height:22px;border-radius:5px;overflow:hidden;border:1px solid var(--line);margin:10px 0 7px}
+.seatbar i{height:100%;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.seatlegend{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.majority{text-align:center;font-size:11px;color:var(--muted);margin-top:8px}
+.majority b{color:var(--cream)}
+
+.log{max-height:230px;overflow-y:auto;scrollbar-width:thin}
+.log .li{border-bottom:1px dashed rgba(255,255,255,.07);padding:6px 0;font-size:11.8px;color:#a9b2c2;line-height:1.4}
+.log .li:last-child{border:0}
+.log .li b{color:var(--cream);font-weight:600}
+.log .li i{font-style:normal;font-family:var(--mono);color:#5f6879;font-size:10px;margin-right:6px}
+
+/* modal-ish confirm */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:60;
+  background:#f2ece1;color:#0b0f18;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.25s ease;box-shadow:0 12px 30px rgba(0,0,0,.5);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* poll table */
+.ptab{width:100%;border-collapse:collapse;margin-top:12px;font-family:var(--mono);font-size:10px}
+.ptab th{text-align:right;color:#5f6879;font-weight:500;padding:3px 0;border-bottom:1px solid var(--line);letter-spacing:.06em}
+.ptab th:first-child,.ptab td:first-child{text-align:left}
+.ptab td{text-align:right;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+.ptab tr:last-child td{border-bottom:0}
+
+/* election night tally */
+.tally{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:22px 0 18px}
+.tcell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:grid;grid-template-columns:auto 1fr;gap:3px 7px;align-items:center}
+.tcell .tsw{width:9px;height:9px;border-radius:2px}
+.tcell .tname{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcell .tnum{grid-column:1/-1;font-family:var(--mono);font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+
+/* ---------- RESULTS ---------- */
+#results{max-width:960px;margin:0 auto;padding:48px 22px 80px}
+.res-head{text-align:center;margin-bottom:26px}
+.res-head .kicker{margin-bottom:10px}
+.res-head h2{font-family:var(--serif);font-size:clamp(34px,6vw,62px);line-height:.95;letter-spacing:-.02em}
+.res-head h2 em{font-style:italic;color:var(--amber)}
+.res-head p{color:var(--muted);margin:12px auto 0;max-width:56ch}
+.bigs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}
+.big{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.big .n{font-family:var(--mono);font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
+.big .l{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+.big.win .n{color:var(--amber)}
+.map{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:18px 0 6px}
+.map i{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.07);transition:.3s ease}
+.map i.you{background:var(--amber)}
+.map i.granger{background:var(--red)}
+.map i.vale{background:var(--blue)}
+.map i.other{background:#4b5466}
+.mapcap{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:30px}
+.verdict{border-top:1px solid var(--line);padding-top:20px}
+.verdict h3{font-family:var(--serif);font-size:24px;margin-bottom:8px}
+.verdict p{color:#cfd5df;font-size:14px;line-height:1.65;margin:0 0 12px;max-width:70ch}
+.statsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0 24px}
+.sg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.02)}
+.sg b{display:block;font-family:var(--mono);font-size:19px}
+.sg span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.resbtns{display:flex;gap:10px}
+.resbtns .btn{width:auto;flex:1}
+
+@media(max-width:1180px){
+  .grid{grid-template-columns:238px minmax(0,1fr)}
+  .col-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:start}
+}
+@media(max-width:900px){
+  .introGrid{grid-template-columns:1fr}
+  .rules{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .col-left{order:2;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .col-main{order:1}
+  .col-right{order:3;grid-template-columns:1fr}
+  .actions{grid-template-columns:1fr}
+  .stagebody{padding:18px}
+  .bigs{grid-template-columns:1fr}
+  .tally{grid-template-columns:1fr 1fr}
+  .map{grid-template-columns:repeat(12,1fr)}
+  #game{padding:0 14px 30px}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="intro">
+    <div class="masthead">
+      <span class="kicker">An election simulator &middot; 30 weeks &middot; 120 seats</span>
+      <div class="row">
+        <h1 class="title">Land<em>slide</em></h1>
+        <p class="tagline">You have thirty weeks, a party with a rented office, and <b>one country that is not sure about you</b>. Win 61 of 120 seats. Everything is a trade-off.</p>
+      </div>
+    </div>
+
+    <div class="introGrid">
+      <div class="card">
+        <h3>Your campaign</h3>
+        <p class="sub">Names are yours. Everything else has consequences.</p>
+        <div class="field">
+          <label for="f-party">Party</label>
+          <input id="f-party" type="text" maxlength="30" value="The Lighthouse Party" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-cand">Candidate</label>
+          <input id="f-cand" type="text" maxlength="26" placeholder="Your name" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Where your instincts sit</label>
+          <div class="choices" id="f-preset"></div>
+        </div>
+        <div class="field">
+          <label>Difficulty</label>
+          <div class="choices" id="f-diff"></div>
+        </div>
+        <button class="btn" id="start">Start the campaign &rarr;</button>
+      </div>
+
+      <div class="card">
+        <h3>How it works</h3>
+        <p class="sub">Every week: one move, and usually one piece of bad news.</p>
+        <div class="rules" style="grid-template-columns:1fr;margin-top:0">
+          <div class="rule"><b>Six blocs decide it</b><span>Young renters, foundry workers, suburban middles, enterprise, the rural shires and the public sector. Each cares about different things.</span></div>
+          <div class="rule"><b>Your platform is the hand you play</b><span>Move it during the campaign and some blocs love you, others don't. Move it back too soon and the archive clips eat you.</span></div>
+          <div class="rule"><b>Seats, not votes</b><span>120 constituencies across six types. You can win the popular vote and still lose the country.</span></div>
+        </div>
+        <div class="rule" style="margin-top:14px"><b>Your opposition</b><span>Vic Granger wants the flag, the border and the foundry towns. Dr Ines Vale wants the cities, the spreadsheet and your job. They are both better funded than you.</span></div>
+      </div>
+
+      <div class="rules">
+        <div class="rule"><b>One move a week</b><span>Rallies, ads, doors, policy, press, prep, oppo research — or sleep.</span></div>
+        <div class="rule"><b>Watch your energy</b><span>Run yourself into the ground and you will gaffe on camera. Not a matter of luck.</span></div>
+        <div class="rule"><b>Week 22 is the debate</b><span>Three questions. Whatever you've rehearsed is what you'll have.</span></div>
+      </div>
+    </div>
+    <p class="footnote">Everything here is fiction. Any resemblance to real politicians is the point.</p>
+  </section>
+
+  <section id="game" class="hide"></section>
+  <section id="results" class="hide"></section>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   LANDSLIDE — data: platforms, blocs, seats, incidents
+   ============================================================ */
+
+const AXES = ['econ', 'climate', 'social', 'immig', 'world'];
+
+const AXIS_META = {
+  econ:    { name: 'Economy',    lo: 'Redistribute', hi: 'Free markets' },
+  climate: { name: 'Climate',    lo: 'Growth first', hi: 'Green transition' },
+  social:  { name: 'Society',    lo: 'Tradition & order', hi: 'Progressive rights' },
+  immig:   { name: 'Borders',    lo: 'Tighter controls', hi: 'Open & welcoming' },
+  world:   { name: 'The world',  lo: 'Go it alone', hi: 'Global alliance' }
+};
+
+/* base = the bloc's vote at the last election (you / granger / vale / other) */
+const BLOCS = [
+  { id: 'youth', name: 'Young Renters', short: 'Youth', weight: .17, turnout: .68, colour: '#3ad9c0',
+    base: { you: .30, granger: .16, vale: .38, other: .16 },
+    ideal: { econ: -1.5, climate: 2, social: 2, immig: 1.5, world: 1.5 },
+    sal:   { econ: .8,  climate: 1.4, social: 1.2, immig: .5, world: .6 },
+    note: 'Skint, online, furious about rent.' },
+  { id: 'heartland', name: 'Foundry Workers', short: 'Heartland', weight: .22, turnout: .76, colour: '#e2553d',
+    base: { you: .24, granger: .50, vale: .14, other: .12 },
+    ideal: { econ: -1.8, climate: -1, social: -1, immig: -1.8, world: -1.2 },
+    sal:   { econ: 1.3, climate: .8, social: .9, immig: 1.1, world: .8 },
+    note: 'Union card, long memory, longer commute.' },
+  { id: 'suburb', name: 'Suburban Middles', short: 'Suburbs', weight: .24, turnout: .86, colour: '#f2b134',
+    base: { you: .29, granger: .34, vale: .27, other: .10 },
+    ideal: { econ: .6, climate: .4, social: 0, immig: -.4, world: .2 },
+    sal:   { econ: 1.1, climate: .7, social: .8, immig: .9, world: .6 },
+    note: 'Two cars, one mortgage, no patience.' },
+  { id: 'business', name: 'Enterprise Crowd', short: 'Business', weight: .15, turnout: .87, colour: '#7d97f8',
+    base: { you: .26, granger: .20, vale: .44, other: .10 },
+    ideal: { econ: 2, climate: -.8, social: -.3, immig: .8, world: 1.2 },
+    sal:   { econ: 1.5, climate: .6, social: .3, immig: .6, world: .8 },
+    note: 'Reads the bond market before breakfast.' },
+  { id: 'rural', name: 'Rural Shires', short: 'Rural', weight: .13, turnout: .82, colour: '#7bc96f',
+    base: { you: .18, granger: .46, vale: .18, other: .18 },
+    ideal: { econ: .4, climate: -1.8, social: -1.6, immig: -1, world: -1.6 },
+    sal:   { econ: 1.1, climate: 1.2, social: 1.0, immig: .9, world: .9 },
+    note: 'Two tractors, one dentist, zero trust in the capital.' },
+  { id: 'public', name: 'Public Sector', short: 'Public', weight: .09, turnout: .79, colour: '#c9a2f2',
+    base: { you: .33, granger: .12, vale: .41, other: .14 },
+    ideal: { econ: -2, climate: 1.4, social: 1.4, immig: 1.2, world: 1.2 },
+    sal:   { econ: 1.2, climate: .9, social: 1.0, immig: .6, world: .8 },
+    note: 'Runs the country; would like to be paid for it.' }
+];
+
+const BLOCIDS = BLOCS.map(b => b.id);
+
+const RIVALS = {
+  granger: {
+    id: 'granger', name: 'Vic Granger', party: 'The Iron Front', short: 'Granger',
+    colour: '#e2553d', tag: 'Populist insurgent',
+    pos: { econ: -2, climate: -1.2, social: -2, immig: -2, world: -2 },
+    bio: 'Former forklift salesman. Says the quiet part, then says it again louder.'
+  },
+  vale: {
+    id: 'vale', name: 'Dr Ines Vale', party: 'Civic Alliance', short: 'Vale',
+    colour: '#7d97f8', tag: 'Technocratic liberal',
+    pos: { econ: .6, climate: 1.6, social: 1.6, immig: 1.1, world: 1.6 },
+    bio: 'Ex-central banker. Has a 140-page plan and will read it to you.'
+  }
+};
+
+/* Starting platforms — your "instincts" */
+const PRESETS = {
+  centre: { id: 'centre', name: 'The Fixer', blurb: 'Trust the middle. Bore them into voting for you.',
+    pos: { econ: .1, climate: .2, social: .1, immig: 0, world: .3 }, trust: 58, funds: 55 },
+  left:   { id: 'left', name: 'The Standard-Bearer', blurb: 'Tax the top, house the young, save the rivers.',
+    pos: { econ: -1.5, climate: 1.6, social: 1.4, immig: 1, world: .8 }, trust: 52, funds: 34 },
+  right:  { id: 'right', name: 'The Iron Voice', blurb: 'Borders, jobs, flags. Simple words, big rooms.',
+    pos: { econ: -.6, climate: -.8, social: -1.6, immig: -1.8, world: -.8 }, trust: 50, funds: 48 },
+  market: { id: 'market', name: 'The Spreadsheet', blurb: 'Growth pays for everything. Probably.',
+    pos: { econ: 1.8, climate: .2, social: .2, immig: .6, world: 1 }, trust: 56, funds: 78 }
+};
+
+/* 120 seats across six constituency types */
+const SEAT_TYPES = [
+  { id: 'harbour', name: 'Harbour Cities', count: 18, mix: { youth: .34, public: .14, suburb: .22, business: .14, heartland: .06, rural: .10 },
+    places: ['Wexford Quay', 'Saltmarsh', 'Ostend Row', 'Kettle Dock', 'Lantern Hill', 'Mercy Bay'] },
+  { id: 'campus', name: 'University Wards', count: 10, mix: { youth: .42, public: .12, suburb: .22, business: .08, heartland: .08, rural: .08 },
+    places: ['St Anselm', 'Bramwell', 'King\'s Norton', 'Harrow Gate', 'Fenwick', 'Ellery'] },
+  { id: 'foundry', name: 'Foundry Towns', count: 24, mix: { heartland: .42, public: .12, suburb: .16, business: .08, rural: .14, youth: .08 },
+    places: ['Cokeworth', 'Ashby North', 'Dunmoor', 'Blackwell', 'Thornbury', 'Grimsdale'] },
+  { id: 'lawn', name: 'Lawn & Driveway', count: 28, mix: { suburb: .46, business: .16, heartland: .14, rural: .10, youth: .08, public: .06 },
+    places: ['Oakhurst', 'Pine Ridge', 'Elmfield', 'Chandler\'s Ford', 'Wexley', 'Bramble Hill'] },
+  { id: 'fen', name: 'Vale & Fen', count: 22, mix: { rural: .40, heartland: .20, suburb: .20, business: .12, public: .02, youth: .06 },
+    places: ['Marsh End', 'Coldharbour', 'Long Furlong', 'Reedham', 'Barleymoor', 'Stanwick'] },
+  { id: 'glass', name: 'Glass Tower Districts', count: 18, mix: { business: .44, suburb: .26, public: .04, heartland: .10, youth: .08, rural: .08 },
+    places: ['Exchange Quarter', 'Vintry', 'Copper Court', 'Aldgate Rise', 'Pier Nine', 'Bishop\'s Gate'] }
+];
+
+/* ============================================================
+   INCIDENTS
+   Effects: trust, funds, energy, momentum, warm{bloc}, pos{axis}
+   ============================================================ */
+const EVENTS = [
+  { id: 'leak', tag: 'Scandal', w: 1, title: 'The leaked email',
+    text: '<p>A junior staffer\'s email leaks. In it, the party\'s digital director calls your target voters <em>"the sort of people who buy scratchcards for a living."</em> It is screenshotted 40,000 times before lunch.</p>',
+    opts: [
+      { label: 'Fire him on camera', sub: 'Own it within the hour, take no questions.',
+        fx: { trust: 3, momentum: .2, warm: { heartland: .05, rural: .04, youth: .02 } },
+        out: 'The speed of the sacking buys you the afternoon. "At least she acts," says a voter in Ashby North, who was going to vote Granger.' },
+      { label: 'Blame the leaker, not the words', sub: 'Attack the leak as a dirty trick.',
+        fx: { trust: -5, momentum: -.4, warm: { business: .03 } },
+        out: 'You win the news cycle and lose the argument. The clip of you saying "I haven\'t read it" runs on a loop behind Granger\'s next speech.' },
+      { label: 'Do a scratchcard photo-op', sub: 'Self-aware, slightly humiliating, very shareable.',
+        fx: { trust: -1, momentum: .8, warm: { heartland: .08, suburb: .04, youth: .03 } },
+        out: 'You lose £20 on scratchcards outside a corner shop and the internet decides you are, briefly, human. Momentum is a hell of a drug.' }
+    ] },
+
+  { id: 'closure', tag: 'Economy', w: 1.2, title: 'Four hundred jobs, one shift',
+    text: '<p>Halverston Steel announces 400 redundancies in a seat you must win. The union convenor is on the phone before the press release is spell-checked. The plant\'s owners want a tax break to stay.</p>',
+    opts: [
+      { label: 'Pledge a rescue package', sub: '£40m of public money, on the record.',
+        fx: { funds: -12, pos: { econ: -.5 }, warm: { heartland: .14, rural: .05, public: .05, business: -.05 }, trust: -1 },
+        out: 'The pledge lands like a hymn in Foundry Towns. Two economists call it "unfunded". One of them is running for Vale.' },
+      { label: 'Say the market must adapt', sub: 'Painful but honest. Growth is the answer.',
+        fx: { warm: { business: .09, heartland: -.13, rural: -.05 }, pos: { econ: .5 }, trust: 1, momentum: -.3 },
+        out: 'You are described as "courageous" by a newspaper that would never print the word without a hyphen. Granger is in Halverston by 4pm.' },
+      { label: 'Walk the picket line', sub: 'No promises, just presence.',
+        fx: { momentum: .5, warm: { heartland: .10, public: .06 }, trust: 2 },
+        out: 'You don\'t say much. You stand in the rain in a bad coat for ninety minutes and it is the best footage of the campaign so far.' }
+    ] },
+
+  { id: 'flood', tag: 'Climate', w: 1, title: 'The water comes back',
+    text: '<p>Second flood in fourteen months. Twelve thousand homes under. The rural shires blame the dredging budget; the cities blame the climate; the insurers blame everyone.</p>',
+    opts: [
+      { label: 'Name the cause: climate', sub: 'Green investment, hard commitments.',
+        fx: { pos: { climate: .8 }, warm: { youth: .10, public: .07, suburb: .02, rural: -.07 }, momentum: .2 },
+        out: 'The speech is serious and specific. It plays beautifully in the cities, and is cut to eight seconds of you saying "climate" on the rural evening news.' },
+      { label: 'Name the cause: broken levees', sub: 'Concrete and competence, not sermons.',
+        fx: { warm: { rural: .09, heartland: .05, suburb: .05, business: .03 }, trust: 2, pos: { climate: -.3 } },
+        out: 'You promise pumps, not platitudes. In Marsh End they put your poster in a window, which is the local equivalent of a papal endorsement.' },
+      { label: 'Refuse to politicise it', sub: 'Visit, listen, say nothing.',
+        fx: { momentum: -.5, trust: 3, warm: { rural: .04, suburb: .03 } },
+        out: 'Dignified. Unquotable. The flood is above the fold for nine days and you are nowhere in the story.' }
+    ] },
+
+  { id: 'dinner', tag: 'Money', w: 1.1, title: 'A very expensive dinner',
+    text: '<p>Hedge-fund legend Royston Pell will host a £50,000-a-head dinner. He wants one photograph, one sentence about "unlocking enterprise", and no questions about where the money was in 2008.</p>',
+    opts: [
+      { label: 'Take the money', sub: 'Smile, eat the fish, bank it.',
+        fx: { funds: 42, trust: -6, warm: { business: .10, heartland: -.05, youth: -.04 } },
+        out: 'The campaign account swells. Somebody photographs a prawn. The photograph has legs.' },
+      { label: 'Refuse, loudly', sub: 'Make him the villain of a stump speech.',
+        fx: { trust: 4, momentum: .4, warm: { heartland: .05, youth: .05, business: -.06 } },
+        out: '"I don\'t want his money," you say, and the line is clipped before you reach the car. It is the most shared twelve seconds of your week.' },
+      { label: 'Go, then leak it yourself', sub: 'Free money and a story about refusing it.',
+        fx: { funds: 42, trust: 1, momentum: .6, warm: { business: -.04, youth: .03 } },
+        out: 'You attend, you take the cheque, you release the audio at 6am. Pell calls it "a betrayal" — which is, on balance, a good quote to own.' }
+    ] },
+
+  { id: 'heckle', tag: 'Character', w: 1, title: 'The clip',
+    text: '<p>At a market stall, a pensioner asks about heating bills. You say, "Look, we all have to make choices." In the clip, it sounds like a threat.</p>',
+    opts: [
+      { label: 'Apologise, with a joke', sub: 'Defuse it before the weekend.',
+        fx: { trust: 3, momentum: .2, warm: { suburb: .04, rural: .03 } },
+        out: '"Poor choice of words. Unlike my choice of jacket." The joke is fine. The apology is better.' },
+      { label: 'Double down', sub: 'Never apologise for competence.',
+        fx: { momentum: .5, trust: -4, warm: { business: .04, heartland: -.04 } },
+        out: 'You gain a reputation for spine and lose a reputation for warmth. Spines poll well in theory.' },
+      { label: 'Blame the editing', sub: 'Claim it was cut together.',
+        fx: { trust: -3, momentum: -.5 },
+        out: 'The full unedited clip appears within six hours. It is worse. It is always worse.' }
+    ] },
+
+  { id: 'border', tag: 'Borders', w: 1, title: 'Traffickers and boats',
+    text: '<p>A crossing point is overwhelmed after a smuggling ring is broken up. Eleven hundred people are in a holding centre built for four hundred. The pictures are grim and the polling is worse.</p>',
+    opts: [
+      { label: 'Deploy patrols, promise returns', sub: 'Strength first, sympathy later.',
+        fx: { pos: { immig: -1 }, warm: { heartland: .11, rural: .07, suburb: .05, youth: -.08 }, momentum: .3 },
+        out: 'Numbers move in Foundry Towns within a day. In the cities, a thousand people change their profile picture to a life jacket.' },
+      { label: 'Emergency processing, legal routes', sub: 'Slow, expensive, humane.',
+        fx: { pos: { immig: .8 }, funds: -8, warm: { youth: .08, public: .06, business: .04, heartland: -.08 }, trust: 3 },
+        out: '"Orderly" is the word you use eleven times. It tests well with people who have never had to say it to a crowd of nine hundred.' },
+      { label: 'Broker a regional deal', sub: 'Fly out. Come back with a communiqué.',
+        fx: { pos: { world: 1 }, trust: 4, momentum: .1, warm: { suburb: .03, business: .04, heartland: -.03 } },
+        out: 'Two neighbours, one memorandum, no photographs anybody wants. It will save thousands of lives, probably, and win you nothing.' }
+    ] },
+
+  { id: 'strike', tag: 'Labour', w: 1, title: 'The strike ballot',
+    text: '<p>Rail workers vote 84% to strike. The cities stop. The unions want you on the platform; the commuters want you somewhere else entirely.</p>',
+    opts: [
+      { label: 'Stand with the strikers', sub: 'Picket line, flask, no coat.',
+        fx: { warm: { heartland: .12, public: .09, youth: .04, business: -.09, suburb: -.05 }, pos: { econ: -.6 }, momentum: .3 },
+        out: 'A photograph of you holding a cardboard cup becomes a mural in three cities and a hostile editorial in nine papers.' },
+      { label: 'Broker a deal in a hotel', sub: 'Both sides leave furious but moving.',
+        fx: { funds: -10, trust: 4, warm: { suburb: .07, business: .04, heartland: .02, public: -.03 }, momentum: .2 },
+        out: 'Fourteen hours, two pots of coffee, one agreement nobody likes. It is, everyone concedes, governing.' },
+      { label: 'Legislate minimum service', sub: 'Keep the trains running.',
+        fx: { pos: { econ: .4 }, warm: { business: .08, suburb: .05, heartland: -.10, public: -.08 }, momentum: .1 },
+        out: 'The trains run at 40%. The argument runs at full capacity for a fortnight.' }
+    ] },
+
+  { id: 'housing', tag: 'Housing', w: 1.1, title: 'Rent is the whole economy now',
+    text: '<p>A thirty-one-year-old nurse tells a phone-in that she has moved four times in three years. The clip has nine million views. Your housing policy is currently a PDF nobody has read.</p>',
+    opts: [
+      { label: 'Rent freeze for two years', sub: 'Immediate, popular, economists will riot.',
+        fx: { pos: { econ: -.5, social: .3 }, warm: { youth: .15, public: .06, business: -.10, suburb: -.03 }, momentum: .4 },
+        out: 'Young Renters hear you for the first time. Landlord associations buy billboard space by Tuesday.' },
+      { label: 'Build on the green belt', sub: 'Supply is the answer. Say the words.',
+        fx: { pos: { climate: -.4, econ: .4 }, warm: { youth: .04, business: .07, suburb: -.06, rural: -.06 }, trust: 2 },
+        out: '"Build" is a brave word to say into a microphone in Oakhurst. Your housing numbers are, at least, numbers.' },
+      { label: 'Housing is a market', sub: 'Let supply and demand sort it out.',
+        fx: { warm: { youth: -.10, business: .05 }, momentum: -.3, trust: -2 },
+        out: 'You say it calmly. The nurse\'s clip gets a sequel, and you are in it.' }
+    ] },
+
+  { id: 'chef', tag: 'Scandal', w: .9, title: 'The £90,000 chef',
+    text: '<p>Receipts surface: a private chef, a rented villa, and a "stakeholder engagement" line item the size of a small hospital wing. All of it within the rules. None of it defensible in a supermarket car park.</p>',
+    opts: [
+      { label: 'Repay every penny', sub: 'Personal cheque, public apology.',
+        fx: { funds: -18, trust: 2, momentum: -.2 },
+        out: 'The repayment is honoured in the same breath as the offence. You are, the papers agree, "contrite" — which is the second-worst word in politics.' },
+      { label: 'Insist it was in the rules', sub: 'Legally watertight, politically porous.',
+        fx: { trust: -9, momentum: -.5 },
+        out: 'Every interview for ten days begins with a question about lobster.' },
+      { label: 'Turn it into a joke ad', sub: '"Some people cook the books. I hired one."',
+        fx: { momentum: 1, trust: -4, warm: { youth: .04 } },
+        out: 'It is either the bravest or the stupidest ad of the cycle. It is definitely the most watched.' }
+    ] },
+
+  { id: 'deepfake', tag: 'Technology', w: .9, title: 'The deepfake',
+    text: '<p>A fabricated video of you shouting at a child spreads to four million people in an evening. Half of them still believe it after the debunk. The platform\'s spokesperson calls it "a content moderation challenge".</p>',
+    opts: [
+      { label: 'Demand regulation', sub: 'Make the platforms answerable.',
+        fx: { trust: 3, warm: { youth: .05, suburb: .03, business: -.03 }, pos: { social: .3 } },
+        out: 'You hold up a printout of the platform\'s terms of service. It is a good prop. Nobody reads it.' },
+      { label: 'Make a counter-ad with the fake', sub: 'Steal the format. Flood the zone.',
+        fx: { momentum: .9, trust: -2, funds: -6 },
+        out: 'Your own version — "I would never shout at a child, I\'d shout at a regulator" — outperforms the original. Vale calls it "unserious". It is.' },
+      { label: 'Say nothing', sub: 'Don\'t feed it.',
+        fx: { momentum: -.4, trust: 1 },
+        out: 'Silence is dignified. Silence does not trend. The lie outlives the correction by a week, which is three lifetimes.' }
+    ] },
+
+  { id: 'farm', tag: 'Rural', w: .9, title: 'The inheritance tax row',
+    text: '<p>Farming families say the new levy will force them to sell land their grandparents broke their backs on. Treasury says it affects 4% of estates. Both are correct, which is the problem.</p>',
+    opts: [
+      { label: 'Exempt family farms', sub: 'Concede before the tractor protest.',
+        fx: { funds: -6, warm: { rural: .13, heartland: .05, public: -.04 }, trust: 1 },
+        out: 'The tractors turn around at the county line. A shire paper runs the headline EVERYONE LISTENED.' },
+      { label: 'Hold the line', sub: 'The Treasury needs the money.',
+        fx: { warm: { rural: -.12, suburb: -.02, public: .06 }, trust: 2, momentum: -.2 },
+        out: 'You are booed at a livestock auction, which is a specific and memorable experience.' },
+      { label: 'Send the deputy to listen', sub: 'Absorb the anger without conceding.',
+        fx: { warm: { rural: .02 }, momentum: -.1, trust: 1 },
+        out: 'It works, mostly. Rural Shires file you under "not an enemy, yet".' }
+    ] },
+
+  { id: 'hospital', tag: 'Health', w: 1, title: 'Corridor care',
+    text: '<p>A twelve-hour wait in a hospital corridor, filmed on a phone, becomes the story of the week. The health service is short of 40,000 staff and every party knows the arithmetic.</p>',
+    opts: [
+      { label: 'Recruit 40,000 staff', sub: 'Costed, phased, expensive.',
+        fx: { funds: -10, warm: { public: .12, youth: .04, suburb: .06, business: -.04 }, trust: 3, pos: { econ: -.4 } },
+        out: 'The number is memorable, which is 80% of the battle, and the recruitment plan is real, which is the other 20%.' },
+      { label: 'Blame the last government', sub: 'True, familiar, exhausted.',
+        fx: { momentum: -.3, warm: { heartland: .02 }, trust: -2 },
+        out: 'It plays to the base and nobody else. Even the base has heard it before.' },
+      { label: 'Move to an insurance model', sub: 'Radical. Efficient on paper.',
+        fx: { pos: { econ: .8 }, warm: { business: .09, public: -.14, suburb: -.08, heartland: -.04 }, trust: -2 },
+        out: 'You have opened a debate you cannot win in four weeks and cannot close in four years.' }
+    ] },
+
+  { id: 'sting', tag: 'Media', w: .85, title: 'The reporter with a fake chequebook',
+    text: '<p>A journalist poses as a donor and records ninety minutes of your campaign manager promising "access" in exchange for "support". It is not illegal. It is not survivable either.</p>',
+    opts: [
+      { label: 'Sack the manager, publish the rules', sub: 'Draw a hard line.',
+        fx: { trust: 5, momentum: -.2, funds: -4, warm: { youth: .03, suburb: .04, business: -.03 } },
+        out: 'You publish a donations code nobody asked for. It becomes, unexpectedly, a policy the other parties have to copy.' },
+      { label: 'Stand by your manager', sub: 'Loyalty is a strategy.',
+        fx: { trust: -6, momentum: -.3, warm: { heartland: .03, business: .03 } },
+        out: '"Nothing improper happened" is a sentence that sounds like a confession when said quickly.' },
+      { label: 'Sue the newspaper', sub: 'Change the story to a legal one.',
+        fx: { funds: -12, momentum: -.5, trust: -2 },
+        out: 'The injunction is granted, then lifted, then quoted in every broadcast for a week.' }
+    ] },
+
+  { id: 'endorse', tag: 'Establishment', w: .85, title: 'The old leader calls',
+    text: '<p>The previous leader — still beloved, still radioactive — offers to appear with you. A stage, a handshake, a photograph that will follow you to the grave whichever way you choose.</p>',
+    opts: [
+      { label: 'Accept the endorsement', sub: 'Borrow the affection.',
+        fx: { funds: 8, warm: { suburb: .06, rural: .04, heartland: .02, youth: -.04 }, momentum: -.2 },
+        out: 'The handshake moves the suburbs by two points, the way a warm bath moves a fever.' },
+      { label: 'Politely decline', sub: 'This is a new party now.',
+        fx: { momentum: .5, trust: 2, warm: { youth: .04, suburb: -.03 } },
+        out: '"The party I lead does not need a chaperone." It is rude, and rudeness reads as freshness.' },
+      { label: 'Give them a junior role', sub: 'Neutralise them with work.',
+        fx: { trust: -1, momentum: .1, warm: { suburb: .03, heartland: .02, youth: -.02 } },
+        out: 'They are now in charge of "constitutional renewal", which means a committee, which means silence.' }
+    ] },
+
+  { id: 'blackout', tag: 'Competence', w: .85, title: 'Six hours dark',
+    text: '<p>A grid failure blacks out three cities during peak television. Nobody knows why. Everybody knows it is your fault, because that is what governments are for.</p>',
+    opts: [
+      { label: 'Own it, fire someone', sub: 'Take responsibility in the first hour.',
+        fx: { trust: 4, momentum: -.1, warm: { suburb: .04, business: .03 } },
+        out: 'The regulators resign. You apologise four times in one sentence. It is, oddly, the most prime-ministerial you have looked.' },
+      { label: 'Blame the regulator', sub: 'They were, in fact, asleep at the switch.',
+        fx: { trust: -4, momentum: .1 },
+        out: 'You are technically right and politically smaller for it.' },
+      { label: 'Promise a moonshot', sub: 'A national grid authority, by 2030.',
+        fx: { funds: -8, pos: { climate: .5 }, warm: { youth: .05, public: .05, business: -.02 }, momentum: .3 },
+        out: 'Announcing a five-year plan six hours into a blackout is either vision or displacement activity.' }
+    ] },
+
+  { id: 'rivalgaffe', tag: 'Opposition', w: .9, title: 'Granger says the thing',
+    text: '<p>Granger, on camera, describes a whole region of the country as "people who\'ve given up". His pollsters are visibly sweating. Your team has a cut ready in twenty minutes.</p>',
+    opts: [
+      { label: 'Run the attack ad tonight', sub: 'Hammer it for a week.',
+        fx: { momentum: .7, warm: { heartland: .05, youth: .03, rural: .04 }, trust: -1 },
+        out: 'The ad writes itself: his words, their faces, your silence. It is devastating and everybody involved knows it is a little unfair.' },
+      { label: 'Rise above it', sub: 'Say the country deserves better.',
+        fx: { trust: 3, momentum: .2, warm: { suburb: .04 } },
+        out: 'You refuse to repeat the quote. You repeat it three times explaining why you won\'t repeat it.' },
+      { label: 'Say it for him, sympathetically', sub: '"He\'s not a bad man, he\'s just never been here."',
+        fx: { momentum: .4, trust: 1, warm: { heartland: .04, rural: .03 } },
+        out: 'The condescension is so richly layered that both sides claim it as a win.' }
+    ] },
+
+  { id: 'blockade', tag: 'Protest', w: .8, title: 'The blockade',
+    text: '<p>Climate activists have glued themselves to a motorway. Four hundred thousand commuters are late. The activists want you to say their names. The commuters want them removed with a forklift.</p>',
+    opts: [
+      { label: 'Meet the protesters', sub: 'Publicly, calmly, on camera.',
+        fx: { warm: { youth: .08, public: .04, suburb: -.05, heartland: -.03 }, trust: 1, momentum: .2 },
+        out: 'You sit on the tarmac in a suit and listen for forty minutes. Half the country calls it leadership; the other half calls it hostage-taking with better lighting.' },
+      { label: 'Clear the road', sub: 'Order matters more than sympathy.',
+        fx: { warm: { suburb: .08, heartland: .05, business: .05, youth: -.08 }, pos: { social: -.3 }, momentum: .2 },
+        out: 'The police move in at 5:40am. The images are ugly and the traffic flows. Both facts get equal airtime.' },
+      { label: 'Say nothing at all', sub: 'It is not your protest.',
+        fx: { momentum: -.3, trust: 2 },
+        out: 'You spend the day in a factory in Ashby North, saying the word "apprenticeship" eleven times.' }
+    ] },
+
+  { id: 'currency', tag: 'Economy', w: .8, title: 'The gilt wobble',
+    text: '<p>Borrowing costs jump after a bad auction. The business pages use the word "credibility". Your spending plans are now being priced by people who will never vote for you and can end your government by Thursday.</p>',
+    opts: [
+      { label: 'Reassure the markets', sub: 'Fiscal rules, published today.',
+        fx: { trust: 2, warm: { business: .10, suburb: .03, public: -.06, youth: -.04 }, pos: { econ: .5 }, momentum: -.2 },
+        out: 'The spreads narrow. The unions call it a betrayal before the press conference ends.' },
+      { label: 'Attack "the bond vigilantes"', sub: 'Populism with a yield curve.',
+        fx: { momentum: .7, warm: { heartland: .08, youth: .04, business: -.12 }, funds: -6, trust: -2 },
+        out: 'It is a great line. The market does not have a sense of humour, and it votes every second of every day.' },
+      { label: 'Say nothing, brief the FT', sub: 'Let the grown-ups handle it.',
+        fx: { trust: 1, warm: { business: .05, heartland: -.04 }, momentum: -.1 },
+        out: 'The page-three denial is precisely calibrated. Nobody outside the City notices, which is the point.' }
+    ] },
+
+  { id: 'culture', tag: 'Society', w: .9, title: 'The curriculum row',
+    text: '<p>A school board votes to change what children are taught about the country\'s history. Both sides have booked the same television studio and neither will accept a shared panel.</p>',
+    opts: [
+      { label: 'Back the new curriculum', sub: 'Modern, contested, right.',
+        fx: { pos: { social: .6 }, warm: { youth: .09, public: .06, business: -.03, rural: -.09, heartland: -.06 }, momentum: .1 },
+        out: 'You use the word "honest" nineteen times. In the shires it is clipped and replayed as evidence.' },
+      { label: 'Back the parents', sub: 'Local choice, national tradition.',
+        fx: { pos: { social: -.6 }, warm: { rural: .10, suburb: .07, heartland: .06, youth: -.08 }, momentum: .2 },
+        out: 'You are the party of the kitchen table again. The teachers\' unions unfurl a banner with your face on it, upside down.' },
+      { label: 'This is a local matter', sub: 'Refuse the fight entirely.',
+        fx: { trust: 2, momentum: -.4, warm: { suburb: .02 } },
+        out: 'The row burns for a week without you, then a minister\'s quote drags you into it anyway.' }
+    ] },
+
+  { id: 'pact', tag: 'Strategy', w: .8, title: 'The smaller parties want a word',
+    text: '<p>Three minor parties — the Greens, the Regionalists, and a party named after a pub — offer a non-aggression pact. No candidates against each other in 30 seats. In exchange: three policy asks and one very awkward joint press conference.</p>',
+    opts: [
+      { label: 'Sign the pact', sub: 'Trade purity for seats.',
+        fx: { trust: -2, momentum: .3, warm: { youth: .06, rural: .06, public: .04, suburb: -.02 }, pos: { climate: .3, econ: -.2 }, flag: 'pact' },
+        out: 'Thirty seats become winnable overnight. The photograph of you beside a man in a pub-themed rosette becomes a meme within the hour.' },
+      { label: 'Take the asks, skip the pact', sub: 'Steal the policies, dodge the photo.',
+        fx: { trust: -1, warm: { youth: .04, rural: .04, public: .03 }, momentum: .1, pos: { climate: .2 } },
+        out: 'You adopt their three asks and announce them yourself. The Greens call it "theft", then vote for you anyway.' },
+      { label: 'No deals', sub: 'Go it alone.',
+        fx: { momentum: .2, warm: { suburb: .04, business: .03, youth: -.03 }, trust: 1 },
+        out: '"I don\'t do back rooms." It is a clean sentence and it costs you thirty seats\' worth of arithmetic.' }
+    ] },
+
+  { id: 'whistle', tag: 'Scandal', w: .75, title: 'A whistleblower in your own office',
+    text: '<p>A senior official says your office buried an internal report on procurement waste. They are right. They also have a solicitor, a Sunday paper, and nothing left to lose.</p>',
+    opts: [
+      { label: 'Publish the report in full', sub: 'Bleed once, on your terms.',
+        fx: { trust: 6, momentum: -.4, warm: { public: .05, suburb: .04 } },
+        out: 'It is a bad day and a good decision. Two columnists use the phrase "unusually honest", which in this business is a full-page endorsement.' },
+      { label: 'Discipline the whistleblower', sub: 'Control the leak.',
+        fx: { trust: -8, momentum: -.5, warm: { heartland: -.04 } },
+        out: 'The story becomes the cover-up within one news cycle. It always does. It always will.' },
+      { label: 'Announce a review', sub: 'Process as anaesthetic.',
+        fx: { trust: -1, momentum: -.2, funds: -4 },
+        out: 'A review is announced. It reports in eighteen months, after the election, into a filing cabinet.' }
+    ] },
+
+  { id: 'ai', tag: 'Technology', w: .7, title: 'The factory with no workers',
+    text: '<p>A new automated plant opens with 900 robots and 60 staff. The town needs the investment. The country needs the jobs. The photographs are extraordinary and the arithmetic is awful.</p>',
+    opts: [
+      { label: 'Cut the ribbon, promise retraining', sub: 'Growth now, transition later.',
+        fx: { warm: { business: .09, suburb: .03, heartland: -.06, youth: .02 }, funds: 6, pos: { econ: .4 }, trust: 1 },
+        out: 'You stand in front of a robot arm that is, unmistakably, doing your job better than you.' },
+      { label: 'Tax the robots', sub: 'A levy to fund the transition.',
+        fx: { pos: { econ: -.7 }, warm: { heartland: .10, public: .06, business: -.11 }, momentum: .4, trust: -1 },
+        out: 'The slogan writes itself. Three venture capitalists announce they are "reviewing their investment in the country".' },
+      { label: 'Stay away entirely', sub: 'No photograph, no blame.',
+        fx: { momentum: -.2, warm: { heartland: -.02 } },
+        out: 'Granger cuts the ribbon instead. He wears a hard hat backwards and it works.' }
+    ] },
+
+  { id: 'pension', tag: 'Welfare', w: .75, title: 'The pensioners\' petition',
+    text: '<p>Two million signatures on a petition to protect the winter allowance. The cost is £9bn. The alternative is a winter of headlines about pensioners choosing between heat and food.</p>',
+    opts: [
+      { label: 'Protect it in full', sub: 'Find the money elsewhere.',
+        fx: { funds: -8, warm: { suburb: .07, rural: .09, heartland: .05, youth: -.05, business: -.03 }, trust: 2 },
+        out: 'The grey vote is yours, in the way that a very reliable friend is yours.' },
+      { label: 'Means-test it', sub: 'Help those who need it.',
+        fx: { pos: { econ: .3 }, trust: 1, warm: { business: .05, suburb: -.07, rural: -.06, youth: .02 }, momentum: -.2 },
+        out: 'The policy is correct. The phrase "means-test" is not, and the phrase is what gets broadcast.' },
+      { label: 'Promise a bigger one', sub: 'Outbid everyone.',
+        fx: { funds: -14, warm: { suburb: .08, rural: .08, business: -.06, youth: -.03 }, trust: -2, momentum: .3 },
+        out: 'You win the auction. The Institute for Fiscal Studies publishes a paragraph that will be quoted in your obituary.' }
+    ] },
+
+  { id: 'rebellion', tag: 'Party', w: 1.1, when: G => G.unity < 45,
+    title: 'The men in grey suits',
+    text: '<p>Three former ministers are briefing that the campaign is "drifting". One of them uses the phrase "leadership question" on a radio show at 7:40am and then denies it at 8:15. Your whips are counting arms at the tea break.</p>',
+    opts: [
+      { label: 'Confront them publicly', sub: 'Name names, force a fight.',
+        fx: { unity: -6, momentum: 0.6, trust: -1 },
+        out: 'You win the room and lose the month. Two of the three fall in behind you; the third becomes a permanent source.' },
+      { label: 'Buy them off with jobs', sub: 'Shadow cabinet reshuffle, tonight.',
+        fx: { unity: 12, momentum: -0.3, funds: -4, trust: -2 },
+        out: 'Titles are cheaper than arguments. By Friday everyone is loyal, on the record, and slightly resentful.' },
+      { label: 'Ignore it and campaign', sub: 'Don\'t dignify the briefing.',
+        fx: { trust: 2, unity: -4, momentum: 0.2 },
+        out: 'It dies down in four days. In four weeks, unnamed sources are still being quoted from "inside the campaign".' }
+    ] },
+
+  { id: 'oldarticle', tag: 'Character', w: .95, title: 'A student newspaper resurfaces',
+    text: '<p>An opinion column you wrote at twenty-two has been found. It is not criminal. It is not defensible either, and the byline has your face next to it in a font that was funny in 2009.</p>',
+    opts: [
+      { label: '"I was 22 and wrong."', sub: 'One line, then move on.',
+        fx: { trust: 2, momentum: -0.1, warm: { youth: .03, public: .02 } },
+        out: 'The sentence is repeated approvingly by people who have also been 22 and wrong. It costs you a day.' },
+      { label: 'Explain the context', sub: 'Three paragraphs of nuance.',
+        fx: { trust: -3, momentum: -0.3, warm: { suburb: -.02 } },
+        out: 'Nuance is what people call it when you cannot say sorry in fewer than forty words.' },
+      { label: 'Attack the source', sub: 'Ask who leaked it.',
+        fx: { trust: -5, momentum: 0.2, unity: -2 },
+        out: 'The question of who leaked it becomes a bigger story than the column.' }
+    ] },
+
+  { id: 'mayor', tag: 'Endorsement', w: .9, title: 'The mayor of the biggest city',
+    text: '<p>She is popular, independent, and has just offered to appear with you in three marginals. She also wants a commitment on transport funding that her own council has been lobbying for, for years, without success.</p>',
+    opts: [
+      { label: 'Take the deal', sub: 'Money for the city, her on the stage.',
+        fx: { funds: -10, warm: { youth: .06, suburb: .05, heartland: .02 }, trust: 1 },
+        out: 'The photograph in the tram depot does more for you than a week of advertising, and rather less for the Treasury.' },
+      { label: 'Warm words, no money', sub: 'Praise her, promise nothing.',
+        fx: { momentum: -0.2, warm: { youth: -.02 } },
+        out: 'She appears with you anyway, and is noticeably less enthusiastic about it in every subsequent interview.' },
+      { label: 'Pledge the money in full', sub: 'Go bigger than she asked.',
+        fx: { funds: -18, warm: { youth: .09, suburb: .06, public: .05 }, trust: -2, pos: { econ: -.3 } },
+        out: 'The pledge is generous enough to make the front pages in the city and the business pages elsewhere.' }
+    ] },
+
+  { id: 'energybills', tag: 'Cost of living', w: 1.1, title: 'The winter bills letter',
+    text: '<p>A pensioner shows a television crew her energy bill and then, quietly, her bank balance. The numbers do not work. Every party has a plan; none of them is quick enough to help her this winter.</p>',
+    opts: [
+      { label: 'Emergency price cap', sub: 'Announce it today.',
+        fx: { funds: -16, warm: { suburb: .07, heartland: .08, rural: .05, business: -.06 }, pos: { econ: -.6 }, trust: 1 },
+        out: 'The cap is popular, immediate, and expensive in a way that will be quoted at you for years.' },
+      { label: 'Targeted support only', sub: 'Means-tested, defensible.',
+        fx: { funds: -8, warm: { suburb: .03, heartland: .03, youth: -.02 }, trust: 3 },
+        out: 'The economists approve. The phrase "targeted" sounds like "not you" to about four million people.' },
+      { label: 'Blame the global market', sub: 'It is, mostly, true.',
+        fx: { trust: -4, momentum: -0.3, warm: { heartland: -.03 } },
+        out: 'True, and heard as an excuse. The clip runs under the words "SHE CAN\'T AFFORD TO HEAT HER HOME".' }
+    ] },
+
+  { id: 'databreach', tag: 'Technology', w: .85, title: 'The database',
+    text: '<p>A campaign volunteer has left a spreadsheet of four million contact records on a public server. Names, addresses, and a column headed "likely to switch" next to people\'s real details.</p>',
+    opts: [
+      { label: 'Disclose immediately, report it', sub: 'Full transparency, full humiliation.',
+        fx: { trust: 4, momentum: -0.4, funds: -6 },
+        out: 'The Information Commissioner praises your speed. The press conference is unbearable and over in twenty minutes.' },
+      { label: 'Fix it quietly', sub: 'Delete, deny, hope.',
+        fx: { trust: -7, momentum: -.2 },
+        out: 'It surfaces six days later, along with the fact that you knew six days earlier.' },
+      { label: 'Blame the volunteer', sub: 'They were careless. Say so.',
+        fx: { trust: -3, unity: -3, warm: { youth: -.02 } },
+        out: 'A 19-year-old takes the blame for a system your campaign built. It is not a good look in the group chat.' }
+    ] },
+
+  { id: 'interview', tag: 'Media', w: 1, title: 'The grilling',
+    text: '<p>Forty minutes, one interviewer, no notes and no allies. The first question is about the £22bn black hole in your costings, and it is a good question.</p>',
+    opts: [
+      { label: 'Answer it directly', sub: 'Take the hit, show the arithmetic.',
+        fx: { trust: 4, momentum: -0.1 },
+        out: 'You concede a number that had not previously been public. Your spinners age visibly, and the interview is judged a win.' },
+      { label: 'Attack the interviewer', sub: 'Change the subject aggressively.',
+        fx: { momentum: 0.5, trust: -5, warm: { heartland: .02 } },
+        out: 'Three clips travel. None of them contain the answer, and all of them contain your face going red.' },
+      { label: 'Repeat the same line, four times', sub: 'Stay on message, die on message.',
+        fx: { momentum: -0.5, trust: -2, unity: -2 },
+        out: '"Let me be clear" is said eleven times. Someone edits it to music by lunchtime.' }
+    ] },
+
+  { id: 'storm', tag: 'Competence', w: .8, title: 'The storm',
+    text: '<p>Eighty-mile winds, forty thousand homes without power, and a prime-time bulletin that needs a government minister standing somewhere wet saying something useful.</p>',
+    opts: [
+      { label: 'Go, in boots, and stay', sub: 'Three days in the affected areas.',
+        fx: { energy: -14, trust: 4, momentum: 0.4, warm: { rural: .07, heartland: .05, suburb: .03 } },
+        out: 'You are photographed carrying a generator. It is a cliché because it works.' },
+      { label: 'Coordinate from the ops room', sub: 'Competent, invisible.',
+        fx: { trust: 2, momentum: 0.1 },
+        out: 'The response is genuinely good. Nobody notices, because competence is not a picture.' },
+      { label: 'Send the deputy', sub: 'Protect your schedule.',
+        fx: { trust: -2, momentum: -0.4, warm: { rural: -.04 } },
+        out: 'The deputy says "we are doing everything we can" on a loop for two days. It becomes a slogan on a placard.' }
+    ] },
+
+  { id: 'byelection', tag: 'Party', w: .8, title: 'A seat falls vacant',
+    text: '<p>A backbencher dies unexpectedly and, with horrible inevitability, the campaign is now about a by-election in the middle of a general election. His family have asked for the politics to wait a week.</p>',
+    opts: [
+      { label: 'Suspend campaigning there', sub: 'Respect the family.',
+        fx: { trust: 3, momentum: -0.2, warm: { suburb: .02, rural: .02 } },
+        out: 'Your opponents campaign anyway and win the news cycle. You lose the week and keep something harder to buy.' },
+      { label: 'Campaign there hard', sub: 'Twenty-four hours, then back.',
+        fx: { momentum: 0.4, trust: -3, warm: { heartland: .03 } },
+        out: 'You win the by-election by nine hundred votes and lose a column in every paper that matters.' },
+      { label: 'Make it about the deceased MP', sub: 'A speech on his record.',
+        fx: { trust: 1, momentum: 0.3, warm: { heartland: .04, suburb: .03 } },
+        out: 'You say his name correctly and often. It is decent politics and, for once, also decent.' }
+    ] }
+];
+
+const DEBATE = [
+  { q: 'First: the cost of living. One word — is the country better off than five years ago?',
+    opts: [
+      { label: '"No. And I\'ll tell you exactly why."', sub: 'Blunt, specific, numbers.', score: 2,
+        fx: { warm: { heartland: .05, suburb: .05, youth: .03 }, trust: 2 },
+        line: 'You name three prices. Granger names a feeling. Vale names an index. You win the round on specifics.' },
+      { label: '"Better off in the long run, if we hold our nerve."', sub: 'Steady, governing, slightly grey.', score: 1,
+        fx: { warm: { business: .05, suburb: .03 } },
+        line: 'It is the answer a central bank would give. Nobody clips it, and nobody disagrees with it either.' },
+      { label: '"That\'s the wrong question."', sub: 'Reframe. Risky.', score: 0,
+        fx: { momentum: -.3, warm: { youth: .02, suburb: -.03 } },
+        line: 'The moderator lets it go. Granger does not, and the exchange that follows consumes your entire answer.' }
+    ] },
+  { q: 'On immigration, your opponents both claim the system is broken. Is it?',
+    opts: [
+      { label: '"Yes — and here is the plan, with dates."', sub: 'Own it, operationalise it.', score: 2,
+        fx: { trust: 3, warm: { suburb: .06, heartland: .04, business: .03 } },
+        line: 'Dates, targets, a named minister. The studio audience visibly relaxes.' },
+      { label: '"Broken by design, by people like my opponents."', sub: 'Attack.', score: 1,
+        fx: { momentum: .4, warm: { heartland: .06, youth: -.04 }, trust: -2 },
+        line: 'It lands with the room. It will be clipped without the next sentence, which was the fair one.' },
+      { label: '"Let\'s not demonise people tonight."', sub: 'Moral high ground.', score: 1,
+        fx: { trust: 2, warm: { youth: .06, public: .04, heartland: -.04 } },
+        line: 'It is the right thing to say and it costs you the next question\'s airtime.' }
+    ] },
+  { q: 'Final question. If you lose, will you accept the result?',
+    opts: [
+      { label: '"Yes. Immediately. Without qualification."', sub: 'The only answer.', score: 2,
+        fx: { trust: 4, momentum: .3, warm: { suburb: .05, business: .04, public: .04 } },
+        line: 'Ten seconds. No notes. It is the moment of the night, and it is the moment because it should be unremarkable.' },
+      { label: '"If the count is fair — and we\'ll be watching."', sub: 'Hedge.', score: 0,
+        fx: { trust: -5, momentum: -.3, warm: { heartland: .02 } },
+        line: 'The hedge is heard as a threat. Three front pages agree by morning.' },
+      { label: '"I intend to win, so it won\'t arise."', sub: 'Dodge with charm.', score: 1,
+        fx: { momentum: .2, trust: -1 },
+        line: 'It gets a laugh. It does not get an answer, and the moderator asks it again.' }
+    ] }
+];
+
+
+/* ============================================================
+   LANDSLIDE — engine v2 (realistic campaign model)
+   ------------------------------------------------------------
+   Systems:
+   · 120 constituencies with incumbent holder, last-election
+     shares, marginality and turnout.
+   · Support modelled per voter bloc; campaign movement is applied
+     as a swing from the last election, not an absolute reset.
+   · Published polls with sample error, house effects and a
+     poll-of-polls average — you never see the true number.
+   · Statutory weekly spending limit, party unity, newspaper
+     endorsements, incumbency, ground-game turnout effects.
+   · Election night: declaration by declaration, seats changing
+     hands, swing and turnout.
+   ============================================================ */
+
+const WEEKS = 30;
+const TOTAL_SEATS = 120;
+const MAJORITY = 61;
+const SPEND_LIMIT = 45;      // £k per week, statutory
+const STAFF_COST = 6;        // £k per week overheads
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gauss(rng, sd) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * sd;
+}
+
+const BLOCS_BY_ID = {};
+BLOCS.forEach(b => BLOCS_BY_ID[b.id] = b);
+const BLOCIDS = BLOCS.map(b => b.id);
+
+/* ---------------- last election ---------------- */
+const LAST_NATIONAL = { you: 35.4, granger: 36.8, vale: 21.6, other: 6.2 };
+
+const SEAT_PLAN = {
+  foundry: [['granger', 13], ['you', 7], ['vale', 2], ['other', 2]],
+  fen:     [['granger', 13], ['you', 5], ['vale', 2], ['other', 2]],
+  lawn:    [['granger', 10], ['you', 13], ['vale', 4], ['other', 1]],
+  harbour: [['you', 10], ['vale', 7], ['granger', 1]],
+  campus:  [['vale', 5], ['you', 4], ['other', 1]],
+  glass:   [['vale', 10], ['you', 6], ['granger', 2]]
+};
+
+const SEAT_TYPE_BY_ID = {};
+SEAT_TYPES.forEach(t => SEAT_TYPE_BY_ID[t.id] = t);
+
+const SEATS = (() => {
+  const out = [];
+  const rng = mulberry32(20261128);
+  const SUFFIX = ['', ' North', ' South', ' East', ' West', ' Central', ' Upper', ' Lower'];
+  const parties = ['you', 'granger', 'vale', 'other'];
+  let n = 0;
+
+  for (const t of SEAT_TYPES) {
+    const plan = [];
+    for (const [p, c] of SEAT_PLAN[t.id]) for (let i = 0; i < c; i++) plan.push(p);
+    // shuffle deterministically so holders are spread across the type
+    for (let i = plan.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [plan[i], plan[j]] = [plan[j], plan[i]];
+    }
+
+    for (let i = 0; i < t.count; i++) {
+      const holder = plan[i];
+      // preliminary strength: national prior shaped by the seat's bloc mix
+      const raw = {};
+      let tot = 0;
+      for (const p of parties) {
+        const a = LAST_NATIONAL[p];
+        let mixAffinity = 0;
+        for (const b of BLOCIDS) mixAffinity += (t.mix[b] || 0) * (BLOCS_BY_ID[b].base[p] || 0);
+        raw[p] = a * (0.55 + 0.9 * mixAffinity) * (0.9 + rng() * 0.2);
+        tot += raw[p];
+      }
+      for (const p of parties) raw[p] = 100 * raw[p] / tot;
+
+      // order, then force the holder into first place by a realistic margin
+      const order = parties.slice().sort((x, y) => raw[y] - raw[x]);
+      const margin = 0.4 + Math.pow(rng(), 1.7) * 11;   // 0.4 – 11.4 pts
+      const shares = {};
+      const win = raw[holder];
+      const rest = parties.filter(p => p !== holder);
+      const restTotal = rest.reduce((s, p) => s + raw[p], 0);
+      const second = Math.max(...rest.map(p => raw[p]));
+      const winnerShare = Math.min(62, Math.max(win, second) + margin);
+      shares[holder] = winnerShare;
+      const left = 100 - winnerShare;
+      for (const p of rest) shares[p] = left * (raw[p] / restTotal);
+
+      const runnerUp = rest.sort((x, y) => shares[y] - shares[x])[0];
+      const place = t.places[i % t.places.length];
+      const suf = SUFFIX[Math.floor(i / t.places.length) % SUFFIX.length];
+
+      out.push({
+        id: n++, type: t.id, name: place + suf, mix: t.mix,
+        holder, shares, runnerUp,
+        margin: shares[holder] - shares[runnerUp],
+        turnout: 0.58 + 0.16 * (t.mix.suburb || 0) + 0.12 * (t.mix.business || 0) + rng() * 0.05,
+        jitter: (rng() - 0.5) * 2.4
+      });
+    }
+  }
+  out.sort((a, b) => a.margin - b.margin);
+  return out;
+})();
+
+const SEAT_COUNTS_BASE = SEATS.reduce((a, s) => (a[s.holder]++, a), { you: 0, granger: 0, vale: 0, other: 0 });
+
+/* ---------------- support model ---------------- */
+function blocPropensity(G, party, blocId) {
+  const b = BLOCS_BY_ID[blocId];
+  const pos = party === 'you' ? G.pos : RIVALS[party].pos;
+  let num = 0, den = 0;
+  for (const ax of AXES) { num += b.sal[ax] * Math.abs(pos[ax] - b.ideal[ax]); den += b.sal[ax]; }
+  const appeal = clamp(1 - num / (4 * den), 0, 1);
+  let s = 0.055 + 0.70 * Math.pow(appeal, 1.7);
+  if (party === 'you') {
+    s += (G.warm[blocId] || 0);
+    s *= (0.78 + G.trust / 200) * (1 + G.momentum * 0.022);
+  } else {
+    s *= G.rivals[party].aura;
+  }
+  return Math.max(0.005, s);
+}
+
+function blocShares(G) {
+  // shares of each bloc between the three parties (plus other), all summing to 1
+  const out = {};
+  for (const b of BLOCIDS) {
+    const raw = {
+      you: blocPropensity(G, 'you', b),
+      granger: blocPropensity(G, 'granger', b),
+      vale: blocPropensity(G, 'vale', b)
+    };
+    const other = 0.07 * (raw.you + raw.granger + raw.vale);
+    const tot = raw.you + raw.granger + raw.vale + other;
+    out[b] = {};
+    for (const p of ['you', 'granger', 'vale']) out[b][p] = raw[p] / tot;
+    out[b].other = other / tot;
+  }
+  return out;
+}
+
+function nationalTrue(G) {
+  const cur = blocShares(G);
+  const ref = G.ref;
+  const shares = { you: 0, granger: 0, vale: 0, other: 0 };
+  let tw = 0;
+  for (const b of BLOCS) {
+    const w = b.weight * (b.turnout + (G.turnout[b.id] || 0) * 0.5);
+    tw += w;
+    for (const p of ['you', 'granger', 'vale', 'other']) {
+      shares[p] += w * (ref[b][p] + (cur[b][p] - ref[b][p]));
+    }
+  }
+  for (const p in shares) shares[p] = shares[p] / tw * 100;
+  return shares;
+}
+
+function seatSwing(G) {
+  const cur = blocShares(G), ref = G.ref;
+  const seatSwingByType = {};
+  for (const t of SEAT_TYPES) {
+    const s = { you: 0, granger: 0, vale: 0, other: 0 };
+    for (const b of BLOCIDS) {
+      const mix = t.mix[b] || 0;
+      if (!mix) continue;
+      for (const p of ['you', 'granger', 'vale', 'other']) {
+        s[p] += 100 * mix * (cur[b][p] - ref[b][p]);
+      }
+    }
+    seatSwingByType[t.id] = s;
+  }
+  return seatSwingByType;
+}
+
+/* ---------------- seats ---------------- */
+function seatVotes(G, typeSwing) {
+  return SEATS.map(s => {
+    const sw = typeSwing[s.type];
+    const v = {};
+    for (const p of ['you', 'granger', 'vale', 'other']) {
+      v[p] = s.shares[p] + sw[p] + (p === s.holder ? 1.1 : 0) + (p === 'you' ? (G.local[s.type] || 0) : 0);
+      v[p] = Math.max(0.4, v[p]);
+    }
+    const tot = v.you + v.granger + v.vale + v.other;
+    for (const p in v) v[p] = 100 * v[p] / tot;
+    let win = 'other', best = -1;
+    for (const p of ['you', 'granger', 'vale', 'other']) if (v[p] > best) { best = v[p]; win = p; }
+    return { seat: s, v, winner: win };
+  });
+}
+
+function seatProjection(G) {
+  const typeSwing = seatSwing(G);
+  const rows = seatVotes(G, typeSwing);
+  const counts = { you: 0, granger: 0, vale: 0, other: 0 };
+  let gains = 0, holds = 0, losses = 0;
+  const flips = [];
+  for (const r of rows) {
+    counts[r.winner]++;
+    if (r.winner === r.seat.holder) { if (r.seat.holder === 'you') holds++; }
+    else if (r.winner === 'you') { gains++; flips.push(r); }
+    else if (r.seat.holder === 'you') { losses++; flips.push(r); }
+  }
+  const targets = {};
+  for (const r of rows) {
+    const needs = Math.abs(r.v.you - Math.max(r.v.granger, r.v.vale));
+    if (r.winner !== 'you' && needs < 7) {
+      targets[r.seat.type] = (targets[r.seat.type] || 0) + 1;
+    }
+  }
+  return { counts, gains, holds, losses, rows, flips, targets };
+}
+
+/* ---------------- polling ---------------- */
+const POLLSTERS = [
+  { name: 'Verity Research', n: 1800, house: { you: 0.4, granger: -0.3, vale: 0.2 } },
+  { name: 'Kesteven Polling', n: 1500, house: { you: -0.6, granger: 0.5, vale: 0.1 } },
+  { name: 'Bramwell & Co', n: 2200, house: { you: 0.1, granger: 0.2, vale: -0.4 } },
+  { name: 'Sentinel Panel', n: 1250, house: { you: -0.2, granger: -0.6, vale: 0.7 } }
+];
+
+function makePoll(G) {
+  const t = nationalTrue(G);
+  const pl = POLLSTERS[Math.floor(G.rng() * POLLSTERS.length)];
+  const sd = Math.sqrt(0.25 / pl.n) * 100 * 0.8;
+  const p = {};
+  for (const k of ['you', 'granger', 'vale', 'other']) {
+    p[k] = clamp(t[k] + (pl.house[k] || 0) + (G.pollBias[k] || 0) + gauss(G.rng, sd), 0.5, 70);
+  }
+  const tot = p.you + p.granger + p.vale + p.other;
+  for (const k in p) p[k] = 100 * p[k] / tot;
+  return {
+    week: G.week, firm: pl.name, n: pl.n,
+    moe: +(100 * 1.96 * Math.sqrt(0.25 / pl.n)).toFixed(1),
+    fieldwork: `W${Math.max(1, G.week - 1)}–W${G.week}`,
+    ...p
+  };
+}
+
+function pollAverage(G) {
+  const recent = G.polls.filter(p => p.week >= G.week - 2);
+  if (!recent.length) return null;
+  const out = { you: 0, granger: 0, vale: 0, other: 0 };
+  let wsum = 0;
+  for (const p of recent) {
+    const w = p.n * (1 - 0.25 * (G.week - p.week));
+    wsum += w;
+    for (const k in out) out[k] += p[k] * w;
+  }
+  for (const k in out) out[k] = out[k] / wsum;
+  out.moe = +(2 * Math.sqrt(recent.reduce((s, p) => s + Math.pow(p.moe, 2), 0)) / recent.length).toFixed(1);
+  out.count = recent.length;
+  return out;
+}
+
+/* ---------------- effects ---------------- */
+function applyFx(G, fx) {
+  const d = [];
+  const push = (label, delta, good, bloc) => { if (delta) d.push({ label, delta, good, bloc }); };
+
+  if (fx.trust) { const b = G.trust; G.trust = clamp(G.trust + fx.trust, 0, 100); push('Trust', Math.round(G.trust - b), fx.trust > 0); }
+  if (fx.unity) { const b = G.unity; G.unity = clamp(G.unity + fx.unity, 0, 100); push('Unity', Math.round(G.unity - b), fx.unity > 0); }
+  if (fx.funds) { G.funds = Math.max(0, G.funds + fx.funds); push('Cash', fx.funds, fx.funds > 0); }
+  if (fx.momentum) { G.momentum = clamp(G.momentum + fx.momentum, -6, 6); push('Momentum', +fx.momentum.toFixed(1), fx.momentum > 0); }
+
+  if (fx.warm) {
+    for (const k in fx.warm) {
+      const v = fx.warm[k];
+      G.warm[k] = clamp((G.warm[k] || 0) + v, -0.10, 0.30);
+      push(BLOCS_BY_ID[k].short, +(v * 100).toFixed(0), v > 0, true);
+    }
+  }
+  if (fx.pos) {
+    for (const k in fx.pos) {
+      const before = G.pos[k];
+      G.pos[k] = clamp(G.pos[k] + fx.pos[k], -2, 2);
+      // party unity reacts to distance from the membership's instincts
+      const away = Math.abs(G.pos[k] - G.memberPos[k]) - Math.abs(before - G.memberPos[k]);
+      if (away > 0.05) G.unity = clamp(G.unity - 2.5 * away, 0, 100);
+      else if (away < -0.05) G.unity = clamp(G.unity - 1.2 * away, 0, 100);
+    }
+  }
+  if (fx.turnout) {
+    for (const k in fx.turnout) {
+      G.turnout[k] = clamp((G.turnout[k] || 0) + fx.turnout[k], 0, 0.12);
+      push('Turnout · ' + BLOCS_BY_ID[k].short, '+1', true, true);
+    }
+  }
+  if (fx.flag) G.flags[fx.flag] = true;
+  return d;
+}
+
+/* ---------------- actions ---------------- */
+const ACTIONS = [
+  { id: 'tour', name: 'National tour', icon: '🚌', desc: 'Six cities, four days, one message.', funds: 14, energy: 15,
+    detail: 'Broad but shallow. Touches every bloc a little.' },
+  { id: 'target', name: 'Target-seat tour', icon: '🎯', desc: 'Spend the day where the seats actually are.', funds: 9, energy: 12, pick: 'type',
+    detail: 'Concentrates your vote in one kind of constituency. The single most efficient thing in a first-past-the-post system.' },
+  { id: 'ads', name: 'Advertising blitz', icon: '📺', desc: 'Buy the airwaves for a week.', funds: 26, energy: 4,
+    detail: 'Big reach, no depth. Also the fastest way to hit the spending cap.' },
+  { id: 'fund', name: 'Fundraising', icon: '💷', desc: 'Phones, dining rooms, awkward photographs.', funds: 0, energy: 10,
+    detail: 'Raises cash in proportion to how much business trusts you.' },
+  { id: 'canvass', name: 'Ground game', icon: '🚪', desc: 'Doors, doorsteps, and remembered names.', funds: 5, energy: 16, pick: 'bloc',
+    detail: 'Turnout operation. Worth more than advertising in marginal seats.' },
+  { id: 'policy', name: 'Policy launch', icon: '📜', desc: 'Move the platform. On camera.', funds: 0, energy: 6, pick: 'axis',
+    detail: 'Changes what you stand for — and what your own members think of you.' },
+  { id: 'media', name: 'Media round', icon: '🎙️', desc: 'Breakfast TV, local radio, one podcast.', funds: 0, energy: 8,
+    detail: 'Builds trust if you have the energy for it. Gaffes if you don\'t.' },
+  { id: 'prep', name: 'Debate prep', icon: '🧠', desc: 'Rehearse until the answers are boring.', funds: 0, energy: 9,
+    detail: 'Every session makes week 22 safer.' },
+  { id: 'oppo', name: 'Opposition research', icon: '🔍', desc: 'Dig. Then leak, selectively.', funds: 7, energy: 5,
+    detail: 'Damages whichever rival is currently ahead.' },
+  { id: 'party', name: 'Party management', icon: '🤝', desc: 'Whips, factions, and a very long dinner.', funds: 2, energy: 8,
+    detail: 'Repairs unity. Unity keeps the campaign from leaking.' },
+  { id: 'poll', name: 'Private polling', icon: '📊', desc: 'Find out what is actually happening.', funds: 8, energy: 3,
+    detail: 'Published polls have error. Yours has less.' },
+  { id: 'rest', name: 'Regroup', icon: '☕', desc: 'Sleep, eat, see your family. Radical.', funds: 0, energy: 0,
+    detail: 'Restores energy. Nothing else.' }
+];
+const ACTION_BY_ID = {};
+ACTIONS.forEach(a => ACTION_BY_ID[a.id] = a);
+
+function canRun(G, a) {
+  if (G.funds < a.funds) return false;
+  if (G.spendWeek + a.funds > SPEND_LIMIT) return false;
+  return true;
+}
+
+function doAction(G, id, opts = {}) {
+  const a = ACTION_BY_ID[id];
+  let text = '';
+  let deltas = [];
+
+  G.funds -= a.funds;
+  G.spendWeek += a.funds;
+  G.energy = clamp(G.energy - a.energy, 0, 100);
+  const rnd = G.rng;
+
+  switch (id) {
+    case 'tour': {
+      deltas = applyFx(G, {
+        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.042])),
+        momentum: 0.45, trust: 0.6
+      });
+      text = `<p>Six cities in four days: a warehouse in Ashby North, a community hall in Marsh End, a half-empty conference centre in Vintry. The message never changes, which is the point. Local reporters ask local questions and you give national answers.</p>`;
+      if (G.energy < 25 && rnd() < 0.4) {
+        deltas = deltas.concat(applyFx(G, { trust: -4, momentum: -0.5 }));
+        text += `<p class="bad">By the fourth city you call the wrong town by the wrong name, twice, on camera. The clip is captioned "out of touch" and does not need the rest of the sentence.</p>`;
+      }
+      break;
+    }
+    case 'target': {
+      const t = SEAT_TYPE_BY_ID[opts.type];
+      G.local[opts.type] = Math.min(5.5, (G.local[opts.type] || 0) + 1.3);
+      deltas = applyFx(G, { momentum: 0.25, trust: 0.4 });
+      deltas.push({ label: 'Local swing · ' + t.name.split(' ')[0], delta: '+1.3', good: true });
+      text = `<p>A day in ${t.places[0]} with a borrowed megaphone and eleven activists who know every third doorstep. Targeting is unglamorous: the national picture barely moves, and forty constituencies do.</p>`;
+      break;
+    }
+    case 'ads': {
+      deltas = applyFx(G, {
+        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.05])),
+        momentum: 0.55
+      });
+      text = `<p>£260,000 of airtime: thirty seconds, your face, four numbers and one flag. Focus groups call it "not annoying", which is the highest compliment advertising has ever received. The return is real, and so is the invoice.</p>`;
+      break;
+    }
+    case 'fund': {
+      const biz = blocShares(G).business.you;
+      const take = Math.round(8 + biz * 60 + rnd() * 6);
+      G.funds += take;
+      deltas = [{ label: 'Cash', delta: take, good: true }];
+      deltas = deltas.concat(applyFx(G, { trust: -1.2 }));
+      text = `<p>Three hours of phone calls and a drinks reception in a hotel basement that smells of canapés and leverage. You leave with <b>£${take}k</b> and a small residue of shame.</p>`;
+      break;
+    }
+    case 'canvass': {
+      const b = BLOCS_BY_ID[opts.bloc];
+      deltas = applyFx(G, { turnout: { [opts.bloc]: 0.05 }, warm: { [opts.bloc]: 0.03 }, trust: 1 });
+      text = `<p>Nine hundred doors, four blisters, one dog. The data team says the ${b.name.toLowerCase()} are now measurably more likely to actually turn up — which, on the night, is worth more than any advertisement.</p>`;
+      break;
+    }
+    case 'policy': {
+      const axis = opts.axis, dir = opts.dir;
+      const reverse = G.stanceHistory.find(h => h.axis === axis && h.week >= G.week - 5 && Math.sign(h.to - h.from) !== Math.sign(dir));
+      const before = G.pos[axis];
+      G.pos[axis] = clamp(G.pos[axis] + dir, -2, 2);
+      const meta = AXIS_META[axis];
+      const reaction = {};
+      for (const b of BLOCS) {
+        const wants = Math.sign(b.ideal[axis] - before);
+        reaction[b.id] = (wants === dir ? 1 : -1) * 0.045 * b.sal[axis];
+      }
+      deltas = applyFx(G, { warm: reaction, momentum: 0.35, trust: reverse ? -6 : 0.8 });
+      text = `<p>You announce a shift on <b>${meta.name.toLowerCase()}</b>: <em>"${dir > 0 ? meta.hi : meta.lo}."</em> The room applauds. The spinners immediately fight over whether it is a clarification or a conversion.</p>`;
+      if (reverse) {
+        text += `<p class="bad">It is the exact opposite of what you said five weeks ago. The archive clip has 1.2 million views by midnight and "U-turn" on every front page.</p>`;
+      }
+      if (G.unity < 40) {
+        text += `<p class="bad">Two of your own MPs are on the record by 9pm saying they "didn't join the party for this".</p>`;
+      }
+      G.stanceHistory.push({ week: G.week, axis, from: before, to: G.pos[axis] });
+      break;
+    }
+    case 'media': {
+      deltas = applyFx(G, { trust: 3, momentum: 0.2 });
+      text = `<p>Six interviews, one hostile phone-in, and a podcast host who asks about your favourite biscuit for eleven minutes. You are competent, human and slightly over-rehearsed.</p>`;
+      if (G.energy < 35 && rnd() < 0.4) {
+        deltas = deltas.concat(applyFx(G, { trust: -5, momentum: -0.6 }));
+        text += `<p class="bad">On the third interview you forget the name of your own policy. The presenter helps you out. It is worse than being attacked.</p>`;
+      }
+      break;
+    }
+    case 'prep': {
+      G.prep = Math.min(3, G.prep + 1);
+      deltas = applyFx(G, { trust: 1.5, momentum: -0.15 });
+      deltas.push({ label: 'Debate prep', delta: '+' + G.prep, good: true });
+      text = `<p>A former broadcaster puts you through ninety minutes of mock hostility. You are told, twice, that you say "look" when you are losing. You keep saying "look".</p>`;
+      break;
+    }
+    case 'oppo': {
+      const lead = G.rivals.granger.aura >= G.rivals.vale.aura ? 'granger' : 'vale';
+      G.rivals[lead].aura = Math.max(0.86, G.rivals[lead].aura - 0.032);
+      deltas = [{ label: RIVALS[lead].short + ' damage', delta: '-3', good: true }];
+      text = `<p>Two researchers, one archive and a photocopier. What comes back is a decade-old vote ${RIVALS[lead].name} would rather forget, and you have the receipt.</p>`;
+      if (rnd() < 0.28) {
+        deltas = deltas.concat(applyFx(G, { trust: -4 }));
+        text += `<p class="bad">The story is true but the timing is foul: it lands while their spouse is in hospital. Even your own side winces.</p>`;
+      }
+      break;
+    }
+    case 'party': {
+      deltas = applyFx(G, { unity: 11, momentum: -0.2 });
+      text = `<p>A dinner with the parliamentary party: two factions, one long table, three hours of grievances and a promise you will not keep about the manifesto. Everyone leaves feeling listened to, which is the job.</p>`;
+      break;
+    }
+    case 'poll': {
+      const t = nationalTrue(G);
+      const noisy = {};
+      for (const k of ['you', 'granger', 'vale', 'other']) noisy[k] = clamp(t[k] + gauss(rnd, 0.6), 0.5, 70);
+      G.lastInternal = { week: G.week, ...noisy };
+      deltas = [{ label: 'Internal poll', delta: '±0.6', good: true }];
+      text = `<p>Your own fieldwork, unpublished, unspun, and the only numbers in this campaign that are not designed to flatter you. It costs money because knowing things always does.</p>
+        <p style="margin-top:10px;font-family:var(--mono);font-size:12px;color:#cfd5df">
+        YOU ${noisy.you.toFixed(1)}% · GRANGER ${noisy.granger.toFixed(1)}% · VALE ${noisy.vale.toFixed(1)}% · OTHERS ${noisy.other.toFixed(1)}%</p>`;
+      break;
+    }
+    case 'rest': {
+      G.energy = clamp(G.energy + 34, 0, 100);
+      deltas = applyFx(G, { momentum: -0.35, trust: 1.2, unity: 2 });
+      text = `<p>One day off. You sleep for eleven hours, take a walk, and are reminded that the country exists outside the bubble of a campaign bus. The staff are quietly relieved.</p>`;
+      break;
+    }
+  }
+  return { text, deltas };
+}
+
+/* ---------------- events ---------------- */
+function drawEvent(G) {
+  const pool = G.eventPool.filter(e => !e.when || e.when(G));
+  if (!pool.length) return null;
+  const total = pool.reduce((s, e) => s + e.w, 0);
+  let r = G.rng() * total;
+  for (const e of pool) { r -= e.w; if (r <= 0) return e; }
+  return pool[0];
+}
+
+function resolveEvent(G, i) {
+  const ev = G.currentEvent;
+  const opt = ev.opts[i];
+  G.eventPool = G.eventPool.filter(e => e.id !== ev.id);
+  const deltas = applyFx(G, opt.fx);
+  G.log.unshift({ week: G.week, text: `<b>${ev.title}.</b> ${opt.label}.` });
+  return { text: opt.out, deltas };
+}
+
+/* ---------------- debate ---------------- */
+function debateAnswer(G, i) {
+  const q = DEBATE[G.debateIndex];
+  const opt = q.opts[i];
+  let score = opt.score + (opt.score === 2 ? G.prep * 0.5 : 0);
+  if (G.energy < 25) score -= 0.5;
+  if (G.unity < 35) score -= 0.3;
+  G.debateScore += score;
+  const deltas = applyFx(G, opt.fx);
+  return { text: opt.line, deltas, score };
+}
+
+/* ---------------- week ---------------- */
+function advanceWeek(G) {
+  G.week++;
+  if (G.week > WEEKS) { G.phase = 'results'; return; }
+
+  // upkeep, recovery, decay
+  G.funds = Math.max(0, G.funds - STAFF_COST);
+  G.energy = clamp(G.energy + 7, 0, 100);
+  G.momentum *= 0.62;
+  G.spendWeek = 0;
+  for (const b of BLOCIDS) G.warm[b] *= 0.975;
+  for (const t of SEAT_TYPES) G.local[t.id] = (G.local[t.id] || 0) * 0.82;
+  for (const p of ['granger', 'vale']) {
+    G.rivals[p].aura = clamp(G.rivals[p].aura + gauss(G.rng, 0.022), 0.86, 1.14);
+  }
+  // polling fieldwork
+  const n = G.week % 2 === 0 ? 2 : 1;
+  for (let i = 0; i < n; i++) G.polls.push(makePoll(G));
+  G.polls = G.polls.slice(-24);
+  const pav = pollAverage(G);
+  G.popHistory.push({ week: G.week, you: pav.you, granger: pav.granger, vale: pav.vale });
+
+  G.unity = clamp(G.unity + (G.unity < 50 ? 0.6 : 0), 0, 100); // drift back toward calm
+
+  if (G.week === 22) { G.phase = 'debate'; G.debateIndex = 0; G.debateScore = 0; return; }
+  if (G.week === 26) { endorsePapers(G); }
+
+  G.currentEvent = G.rng() < 0.8 ? drawEvent(G) : null;
+  G.phase = 'action';
+}
+
+/* ---------------- newspapers ---------------- */
+const PAPERS = [
+  { name: 'The Daily Comet', pos: { econ: -1.4, climate: -0.8, social: -1.6, immig: -1.8, world: -1.2 }, reach: 20, lean: 'populist' },
+  { name: 'The Sentinel', pos: { econ: 0.6, climate: 1.4, social: 1.4, immig: 1, world: 1.4 }, reach: 17, lean: 'liberal' },
+  { name: 'The Clarion', pos: { econ: -0.4, climate: 0.8, social: 0.4, immig: 0.2, world: 0.6 }, reach: 13, lean: 'centre-left' },
+  { name: 'Financial Ledger', pos: { econ: 1.8, climate: 0.2, social: 0.2, immig: 0.8, world: 1.2 }, reach: 11, lean: 'market' },
+  { name: 'The Sunday Post', pos: { econ: 0.2, climate: -0.6, social: -1.2, immig: -1, world: -0.6 }, reach: 9, lean: 'traditional' }
+];
+
+function platformDistance(posA, posB) {
+  let s = 0;
+  for (const ax of AXES) s += Math.abs(posA[ax] - posB[ax]);
+  return s / AXES.length;
+}
+
+function endorsePapers(G) {
+  const endorsements = [];
+  for (const paper of PAPERS) {
+    const d = {
+      you: platformDistance(G.pos, paper.pos),
+      granger: platformDistance(RIVALS.granger.pos, paper.pos),
+      vale: platformDistance(RIVALS.vale.pos, paper.pos)
+    };
+    const best = Object.keys(d).sort((a, b) => d[a] - d[b])[0];
+    endorsements.push({ paper: paper.name, party: best, reach: paper.reach });
+    if (best === 'you') {
+      G.warm.suburb = clamp((G.warm.suburb || 0) + 0.02, -0.1, 0.3);
+      G.warm.heartland = clamp((G.warm.heartland || 0) + 0.015, -0.1, 0.3);
+      G.momentum += 0.35;
+    }
+  }
+  G.endorsements = endorsements;
+  const mine = endorsements.filter(e => e.party === 'you');
+  G.log.unshift({
+    week: G.week,
+    text: `<b>Endorsements.</b> ${mine.length ? mine.map(e => e.paper).join(', ') + ' back you.' : 'No national paper backs you.'} The Comet goes to Granger, the Sentinel to Vale.`
+  });
+}
+
+/* ---------------- new game ---------------- */
+function newGame(cfg) {
+  const preset = PRESETS[cfg.preset] || PRESETS.centre;
+  const diff = cfg.difficulty || 'normal';
+  const mod = {
+    easy: { aura: 0.95, funds: 1.35, energy: 1.1 },
+    normal: { aura: 1, funds: 1, energy: 1 },
+    brutal: { aura: 1.05, funds: 0.8, energy: 0.9 }
+  }[diff];
+
+  const seed = Math.floor(Math.random() * 1e9);
+  const G = {
+    seed, rng: mulberry32(seed),
+    party: cfg.party || 'The Lighthouse Party',
+    candidate: cfg.candidate || 'A. Candidate',
+    preset: preset.id, difficulty: diff,
+    pos: { ...preset.pos },
+    memberPos: { ...preset.pos },
+    trust: preset.trust,
+    unity: 64,
+    funds: Math.round(preset.funds * mod.funds),
+    spendWeek: 0,
+    energy: 100,
+    momentum: 0.35,
+    warm: Object.fromEntries(BLOCIDS.map(b => [b, 0])),
+    turnout: Object.fromEntries(BLOCIDS.map(b => [b, 0])),
+    local: Object.fromEntries(SEAT_TYPES.map(t => [t.id, 0])),
+    rivals: {
+      granger: { aura: 0.98 * mod.aura },
+      vale: { aura: 1.0 * mod.aura }
+    },
+    prep: 0, debateScore: 0, debateIndex: 0,
+    flags: {}, stanceHistory: [],
+    polls: [], popHistory: [], log: [],
+    eventPool: EVENTS.slice(),
+    currentEvent: null,
+    week: 1, phase: 'action',
+    endorsements: null, lastInternal: null
+  };
+
+  // a fixed, unknown polling bias for this campaign (polls are not truth)
+  const b1 = gauss(G.rng, 0.9), b2 = gauss(G.rng, 0.9);
+  G.pollBias = { you: b1, granger: b2, vale: -(b1 + b2) / 2, other: -(b1 + b2) / 2 };
+
+  // reference support = the state of the country at the start of the campaign,
+  // i.e. the last election. All movement is measured as a swing from here.
+  G.ref = blocShares(G);
+
+  // first polls are published on day one
+  G.polls.push(makePoll(G));
+  G.polls.push(makePoll(G));
+  const pav = pollAverage(G);
+  G.popHistory.push({ week: 1, you: pav.you, granger: pav.granger, vale: pav.vale });
+
+  G.log.unshift({
+    week: 1,
+    text: `<b>The campaign opens.</b> ${G.party} holds ${SEAT_COUNTS_BASE.you} of 120 seats. ${MAJORITY - SEAT_COUNTS_BASE.you} more for a majority.`
+  });
+  G.energy = clamp(G.energy * mod.energy, 0, 100);
+  return G;
+}
+
+/* ---------------- coalition ---------------- */
+function coalitionState(G, res) {
+  const c = res.counts;
+  const need = MAJORITY - c.you;
+  if (need <= 0) return null;
+  const options = [];
+  for (const p of ['granger', 'vale', 'other']) {
+    if (c[p] >= need) options.push(p);
+  }
+  if (!options.length) return { partner: null, need, impossible: true };
+
+  options.sort((a, b) => {
+    const pa = a === 'other' ? { econ: 0, climate: 0.2, social: 0.2, immig: 0.2, world: 0.4 } : RIVALS[a].pos;
+    const pb = b === 'other' ? { econ: 0, climate: 0.2, social: 0.2, immig: 0.2, world: 0.4 } : RIVALS[b].pos;
+    return platformDistance(G.pos, pa) - platformDistance(G.pos, pb);
+  });
+  const partner = options[0];
+  return { partner, need, seats: c[partner], impossible: false, score: 0 };
+}
+
+function coalitionDemands(G, partner) {
+  const p = RIVALS[partner];
+  // demands are drawn from the partner's own platform, furthest from yours
+  const ranked = AXES.map(ax => ({ ax, gap: Math.abs(G.pos[ax] - p.pos[ax]) * (G.pos[ax] !== p.pos[ax] ? 1 : 0.4) }))
+    .sort((a, b) => b.gap - a.gap);
+  const picks = ranked.slice(0, 2).map(r => r.ax);
+  const demands = [];
+  for (const ax of picks) {
+    const dir = Math.sign(p.pos[ax] - G.pos[ax]) || 1;
+    demands.push({
+      kind: 'policy', axis: ax, dir,
+      text: `${p.party} want a public commitment on ${AXIS_META[ax].name.toLowerCase()}: ${dir > 0 ? AXIS_META[ax].hi : AXIS_META[ax].lo}.`,
+      detail: 'Accepting binds your platform and your party. Refusing may end the talks.'
+    });
+  }
+  demands.push({
+    kind: 'spend',
+    text: `${p.party} demand three cabinet seats and a £14bn capital programme in their regions.`,
+    detail: 'Costs you credibility with the markets and your own right flank.'
+  });
+  return demands;
+}
+
+/* ---------------- election night ---------------- */
+function runElection(G) {
+  const typeSwing = seatSwing(G);
+  const rows = seatVotes(G, typeSwing);
+  const result = rows.map(r => {
+    const v = { ...r.v };
+    for (const p in v) v[p] = Math.max(0.3, v[p] + (G.rng() - 0.5) * 1.9);
+    const tot = v.you + v.granger + v.vale + v.other;
+    for (const p in v) v[p] = 100 * v[p] / tot;
+    let win = 'other', best = -1, second = 'other', sb = -1;
+    for (const p of ['you', 'granger', 'vale', 'other']) {
+      if (v[p] > best) { second = win; sb = best; win = p; best = v[p]; }
+      else if (v[p] > sb) { second = p; sb = v[p]; }
+    }
+    const margin = best - sb;
+    // declarations: safe seats first, marginals late
+    return {
+      seat: r.seat, v, winner: win, second, margin,
+      turnout: clamp(r.seat.turnout + (G.turnout[dominantBloc(r.seat)] || 0) * 0.4 + (G.rng() - 0.5) * 0.03, 0.45, 0.88),
+      declared: false
+    };
+  });
+
+  // declaration order: safe → marginal, with a little randomness
+  const order = result.slice().sort((a, b) => (b.margin + G.rng() * 3) - (a.margin + G.rng() * 3));
+  const counts = { you: 0, granger: 0, vale: 0, other: 0 };
+  const decls = [];
+  for (const r of order) {
+    counts[r.winner]++;
+    decls.push({ id: r.seat.id, name: r.seat.name, type: r.seat.type, winner: r.winner, holder: r.seat.holder, margin: +r.margin.toFixed(1), turnout: +(r.turnout * 100).toFixed(1), counts: { ...counts } });
+  }
+
+  // national result
+  const nat = { you: 0, granger: 0, vale: 0, other: 0 };
+  let tv = 0;
+  for (const r of result) {
+    tv += r.turnout;
+    for (const p in nat) nat[p] += r.turnout * r.v[p] / 100;
+  }
+  for (const p in nat) nat[p] = 100 * nat[p] / tv;
+  const turnout = 100 * tv / result.length;
+
+  const final = { you: 0, granger: 0, vale: 0, other: 0 };
+  for (const r of result) final[r.winner]++;
+
+  const gains = result.filter(r => r.winner === 'you' && r.seat.holder !== 'you');
+  const losses = result.filter(r => r.winner !== 'you' && r.seat.holder === 'you');
+  const bestType = (() => {
+    const byType = {};
+    for (const r of result) {
+      byType[r.seat.type] = byType[r.seat.type] || { won: 0, total: 0 };
+      byType[r.seat.type].total++;
+      if (r.winner === 'you') byType[r.seat.type].won++;
+    }
+    return Object.entries(byType).sort((a, b) => (b[1].won / b[1].total) - (a[1].won / a[1].total))[0];
+  })();
+
+  return { rows: result, counts: final, decls, national: nat, turnout, gains, losses, bestType, seatsTotal: TOTAL_SEATS };
+}
+
+function dominantBloc(seat) {
+  let best = null, bv = -1;
+  for (const b of BLOCIDS) { const v = seat.mix[b] || 0; if (v > bv) { bv = v; best = b; } }
+  return best;
+}
+
+/* ---------------- verdict ---------------- */
+function verdictFor(G, res) {
+  const c = res.counts.you;
+  let tag, headline, body;
+
+  if (c >= MAJORITY) {
+    headline = 'Majority government';
+    tag = c >= 92 ? 'Landslide' : c >= 76 ? 'A working majority' : 'A majority, barely';
+    body = c >= 92
+      ? `You have not just won, you have redrawn the map. ${c} of 120 seats, a swing nobody in the party's research department thought possible, and two rival leaders preparing statements about "listening".`
+      : c >= 76
+        ? `${c} seats. A real majority, the kind you can govern with on a wet Tuesday — though the whips are already counting who might rebel on the finance bill.`
+        : `${c} seats, a majority of ${c - MAJORITY}. Enough to govern, not enough to relax. Two by-elections from chaos, and your backbenchers know it.`;
+  } else if (c >= 50) {
+    headline = 'Hung parliament';
+    tag = 'You hold the most seats';
+    body = `${c} seats — the largest party, but short of the line. After nine days of talks you form a government on a confidence-and-supply deal, which will work for about a year and then become the story of the decade.`;
+  } else if (c >= 34) {
+    headline = 'No majority';
+    tag = 'Someone else gets the first attempt';
+    body = `${c} seats. You are not large enough to lead. The negotiations happen in a hotel you are not invited to, and you spend the next parliament as the party that nearly did it.`;
+  } else {
+    headline = 'Defeat';
+    tag = 'A leadership contest by Friday';
+    body = `${c} seats. Your campaign becomes a case study: the platform nobody could describe, the scandal nobody quite remembers, the debate answer that is still on the internet.`;
+  }
+
+  const nat = res.national;
+  const extra = `You finished on ${nat.you.toFixed(1)}% of the vote with ${res.gains.length} gains and ${res.losses.length} losses, ` +
+    `strongest in ${SEAT_TYPE_BY_ID[res.bestType[0]].name.toLowerCase()} (${res.bestType[1].won} of ${res.bestType[1].total}). ` +
+    `Turnout was ${res.turnout.toFixed(1)}%. Final trust rating: ${Math.round(G.trust)}/100 — ` +
+    (G.trust > 70 ? 'unusually well regarded for someone in politics.'
+      : G.trust > 45 ? 'respected by the sort of people who read the whole article.'
+        : 'a figure of suspicion, which at least is a form of attention.');
+
+  return { headline, tag, body: body + ' ' + extra };
+}
+
+
+/* ============================================================
+   LANDSLIDE — interface v2
+   ============================================================ */
+(function () {
+  'use strict';
+
+  const $ = s => document.querySelector(s);
+  const setup = { preset: 'centre', difficulty: 'normal' };
+  let G = null;
+  let ELECTION = null;
+  let elTimer = null;
+  let NEG = null;
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const stripTags = s => String(s).replace(/<[^>]*>/g, '');
+  const SEAT_TYPE_BY = SEAT_TYPE_BY_ID;
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), 1900);
+  }
+
+  /* ================= intro ================= */
+  function renderIntro() {
+    $('#f-preset').innerHTML = Object.values(PRESETS).map(p => `
+      <button class="choice ${p.id === setup.preset ? 'on' : ''}" data-preset="${p.id}">
+        <span class="dot"></span>
+        <span><span class="t">${p.name}</span><span class="d">${p.blurb}</span></span>
+      </button>`).join('');
+
+    const diffs = [
+      ['easy', 'Easy', 'Kind press, deeper pockets.'],
+      ['normal', 'Normal', 'A fair fight. Roughly.'],
+      ['brutal', 'Brutal', 'Well-funded rivals, unforgiving country.']
+    ];
+    $('#f-diff').innerHTML = diffs.map(([id, t, d]) => `
+      <button class="choice ${id === setup.difficulty ? 'on' : ''}" data-diff="${id}">
+        <span class="dot"></span>
+        <span><span class="t">${t}</span><span class="d">${d}</span></span>
+      </button>`).join('');
+  }
+
+  /* ================= game ================= */
+  function startGame() {
+    const party = ($('#f-party').value || 'The Lighthouse Party').trim();
+    const cand = ($('#f-cand').value || 'A. Candidate').trim();
+    G = newGame({ party, candidate: cand, preset: setup.preset, difficulty: setup.difficulty });
+    $('#intro').classList.add('hide');
+    $('#results').classList.add('hide');
+    $('#game').classList.remove('hide');
+    renderGame();
+    window.scrollTo(0, 0);
+  }
+
+  function renderGame() {
+    if (G.phase === 'results') return showElection();
+    const pav = pollAverage(G) || { you: 0, granger: 0, vale: 0, other: 0, moe: 3 };
+    const proj = seatProjection(G);
+    G.lastProj = proj;
+
+    $('#game').innerHTML = `
+      ${topbar()}
+      <div class="grid">
+        <div class="col col-left">${leftCol(pav, proj)}</div>
+        <div class="col col-main">${stage(pav)}</div>
+        <div class="col col-right">${rightCol(pav, proj)}</div>
+      </div>`;
+  }
+
+  function topbar() {
+    const pips = Array.from({ length: WEEKS }, (_, i) => {
+      const w = i + 1;
+      return `<i class="${w < G.week ? 'done' : w === G.week ? 'now' : ''}"></i>`;
+    }).join('');
+    const label = {
+      action: 'Your move', sub: 'Your move', actionout: 'Reaction',
+      event: 'Incoming', eventout: 'Reaction', debate: 'Leaders\' debate', debateout: 'Reaction'
+    }[G.phase] || '';
+    return `<div class="topbar">
+      <div class="brand">Land<span>slide</span></div>
+      <div class="weekbadge"><span>Week <b>${G.week}</b>/30</span><span style="opacity:.5">·</span><span>${label}</span></div>
+      <div class="countdown">${pips}</div>
+      <div class="spacer"></div>
+      <div class="weekbadge"><span style="max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(G.party)}</span></div>
+    </div>`;
+  }
+
+  function statRow(label, value, pct, cls) {
+    return `<div class="stat">
+      <div class="lbl"><span>${label}</span><b>${value}</b></div>
+      <div class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
+    </div>`;
+  }
+
+  function leftCol(pav, proj) {
+    const shares = blocShares(G);
+    const spent = G.spendWeek;
+    const spendPct = 100 * spent / SPEND_LIMIT;
+    return `
+      <div class="panel">
+        <div class="cand">
+          <div class="face">${esc((G.candidate || 'Y').slice(0, 1).toUpperCase())}</div>
+          <div class="who"><b>${esc(G.candidate || 'Your candidate')}</b><span>${esc(G.party)}</span></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:11px;flex-wrap:wrap">
+          <span class="pill">${proj.counts.you} seats held</span>
+          <span class="pill down">${MAJORITY - proj.counts.you > 0 ? (MAJORITY - proj.counts.you) + ' to win' : 'majority'}</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>Campaign health</h4>
+        <div class="stat">
+          <div class="lbl"><span>Polling average</span><b>${pav.you.toFixed(1)}% <span style="color:#5f6879;font-size:10px">±${(pav.moe || 3).toFixed(1)}</span></b></div>
+          <div class="bar"><i class="amber" style="width:${pav.you}%"></i></div>
+        </div>
+        ${statRow('Trust', Math.round(G.trust), G.trust, 'teal')}
+        ${statRow('Party unity', Math.round(G.unity), G.unity, G.unity < 35 ? 'red' : 'blue')}
+        ${statRow('Cash', '£' + Math.round(G.funds) + 'k', G.funds / 1.4, 'blue')}
+        ${statRow('Energy', Math.round(G.energy), G.energy, G.energy < 30 ? 'red' : 'teal')}
+        <div class="stat">
+          <div class="lbl"><span>Week's spending</span><b>£${spent}k / £${SPEND_LIMIT}k</b></div>
+          <div class="bar"><i class="${spent > SPEND_LIMIT * 0.85 ? 'red' : 'amber'}" style="width:${Math.min(100, spendPct)}%"></i></div>
+        </div>
+        <div class="stat">
+          <div class="lbl"><span>Momentum</span>
+            <b class="pill ${G.momentum > .1 ? 'up' : G.momentum < -.1 ? 'down' : ''}">${G.momentum > 0 ? '+' : ''}${G.momentum.toFixed(1)}</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>The six blocs</h4>
+        ${BLOCS.map(b => {
+          const s = shares[b.id];
+          const rival = Math.max(s.granger, s.vale);
+          const lead = s.you - rival;
+          return `<div class="bloc">
+            <span class="n">${b.name}</span>
+            <span class="p" style="color:${lead >= 0 ? 'var(--green)' : 'var(--muted)'}">${(s.you * 100).toFixed(0)}%</span>
+            <div class="track"><i style="width:${s.you * 100}%;background:${b.colour};opacity:.85"></i><em style="left:${rival * 100}%"></em></div>
+          </div>`;
+        }).join('')}
+        <div style="font-size:10.5px;color:#5f6879;margin-top:9px;line-height:1.3">Bar: your share within the bloc. Tick: the leading rival.</div>
+      </div>
+
+      <div class="panel">
+        <h4>Your platform</h4>
+        ${AXES.map(a => `<div class="ax"><span class="axn">${AXIS_META[a].name}</span><span class="axv">${posLabel(a)}</span></div>`).join('')}
+        <div style="font-size:10.5px;color:#5f6879;margin-top:9px;line-height:1.3">Members' instincts: ${PRESETS[G.preset].name}. Moving away from them costs unity.</div>
+      </div>`;
+  }
+
+  function posLabel(axis) {
+    const v = G.pos[axis], m = AXIS_META[axis];
+    if (Math.abs(v) < 0.35) return 'centrist';
+    const hard = Math.abs(v) >= 1.6 ? 'hardline ' : Math.abs(v) >= 1 ? 'strongly ' : '';
+    return hard + (v > 0 ? m.hi : m.lo).toLowerCase();
+  }
+
+  /* ================= stage ================= */
+  function stage(pav) {
+    switch (G.phase) {
+      case 'action': return stageAction();
+      case 'sub': return G._sub.kind === 'bloc' ? stagePickBloc(pav)
+        : G._sub.kind === 'type' ? stagePickType()
+          : stagePolicy();
+      case 'actionout': return stageOutcome('The week that was', G.currentEvent ? 'The news catches up' : 'End the week');
+      case 'event': return stageEvent();
+      case 'eventout': return stageOutcome('How it played', 'End the week');
+      case 'debate': return stageDebate();
+      case 'debateout': return stageOutcome('In the studio', G.debateIndex < DEBATE.length - 1 ? 'Next question' : 'End the night');
+      default: return '';
+    }
+  }
+
+  function stageAction() {
+    const cards = ACTIONS.map(a => {
+      const ok = canRun(G, a);
+      let why = '';
+      if (G.funds < a.funds) why = 'no cash';
+      else if (G.spendWeek + a.funds > SPEND_LIMIT) why = 'spending cap';
+      return `<button class="act" data-act="${a.id}" ${ok ? '' : 'disabled'} title="${esc(a.detail)}">
+        <div class="h"><span class="ico">${a.icon}</span><span class="nm">${a.name}</span></div>
+        <div class="ds">${a.desc}</div>
+        <div class="cost">
+          ${a.funds ? `<span class="chip m">£${a.funds}k</span>` : ''}
+          ${a.energy ? `<span class="chip e">−${a.energy} energy</span>` : ''}
+          ${a.pick === 'bloc' ? '<span class="chip">pick a bloc</span>' : ''}
+          ${a.pick === 'type' ? '<span class="chip">pick seats</span>' : ''}
+          ${a.id === 'policy' ? '<span class="chip">pick an issue</span>' : ''}
+          ${why ? `<span class="chip" style="color:var(--red)">${why}</span>` : ''}
+        </div>
+      </button>`;
+    }).join('');
+
+    const warn = G.energy < 30
+      ? `<span style="color:var(--red)">You are running on fumes — a gaffe is likely.</span>`
+      : G.spendWeek > SPEND_LIMIT * 0.8 ? `<span style="color:var(--amber)">You are close to the statutory spending cap.</span>`
+        : G.unity < 40 ? `<span style="color:var(--red)">Your own MPs are briefing against you.</span>`
+          : `One move. Then the news cycle does what it does.`;
+
+    return `<div class="stage">
+      <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
+      <div class="stagebody">
+        <span class="kicker">${G.week >= 28 ? 'The final stretch' : 'The campaign trail'}</span>
+        <h2>What do you do with this week?</h2>
+        <p class="lede">${warn}</p>
+        <div class="actions">${cards}</div>
+      </div>
+    </div>`;
+  }
+
+  function stagePickBloc(pav) {
+    const shares = blocShares(G);
+    const isRally = G._sub.id === 'canvass';
+    return `<div class="stage">
+      <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
+      <div class="stagebody">
+        <span class="kicker">Ground game</span>
+        <h2>Whose streets are you walking?</h2>
+        <p class="lede">A turnout operation does not change many minds. It changes who is in the queue at 10pm, which is worth more in the marginals than any advertisement.</p>
+        <div class="opts">
+          ${BLOCS.map(b => {
+            const s = shares[b.id];
+            return `<button class="opt" data-bloc="${b.id}">
+              <b>${b.name} <span style="color:${b.colour};font-family:var(--mono);font-size:12px">${(s.you * 100).toFixed(0)}%</span></b>
+              <span>${b.note} Turnout operation so far: +${Math.round((G.turnout[b.id] || 0) * 100)}pts.</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <p style="margin:16px 0 0"><button class="btn ghost" data-back="1">&larr; Not this week</button></p>
+      </div>
+    </div>`;
+  }
+
+  function stagePickType() {
+    const proj = seatProjection(G);
+    return `<div class="stage">
+      <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
+      <div class="stagebody">
+        <span class="kicker">Target-seat tour</span>
+        <h2>Which seats are you fighting for?</h2>
+        <p class="lede">First past the post rewards concentration. A day in the right constituency type moves forty seats a little; a national tour moves the country hardly at all.</p>
+        <div class="opts">
+          ${SEAT_TYPES.map(t => {
+            const rows = proj.rows.filter(r => r.seat.type === t.id);
+            const won = rows.filter(r => r.winner === 'you').length;
+            const close = rows.filter(r => r.winner !== 'you' && (r.v.you - Math.max(r.v.granger, r.v.vale)) > -6).length;
+            const local = (G.local[t.id] || 0);
+            return `<button class="opt" data-type="${t.id}">
+              <b>${t.name} <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">${won}/${t.count}${local > 0.2 ? ' · +' + local.toFixed(1) + 'pt local swing' : ''}</span></b>
+              <span>${t.count} seats · ${close} within reach${close ? ' · ' + t.places.slice(0, 2).join(', ') : ''}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <p style="margin:16px 0 0"><button class="btn ghost" data-back="1">&larr; Not this week</button></p>
+      </div>
+    </div>`;
+  }
+
+  function stagePolicy() {
+    const rows = AXES.map(a => {
+      const m = AXIS_META[a], v = G.pos[a];
+      return `<div class="polrow">
+        <div class="polhead"><b>${m.name}</b><span>${posLabel(a)}</span></div>
+        <div class="polbtns">
+          <button data-axis="${a}" data-dir="-1" ${v <= -2 ? 'disabled' : ''}>&larr; ${m.lo}</button>
+          <button data-axis="${a}" data-dir="1" ${v >= 2 ? 'disabled' : ''}>${m.hi} &rarr;</button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="stage">
+      <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
+      <div class="stagebody">
+        <span class="kicker">Policy launch</span>
+        <h2>Which position do you shift?</h2>
+        <p class="lede">One step per launch. Blocs that wanted the move warm to you, the rest go cold, and your permanent appeal with everyone shifts. Reverse a recent move and the archive clips will find you. Move away from your members and they will find you too.</p>
+        ${rows}
+        <p style="margin:16px 0 0"><button class="btn ghost" data-back="1">&larr; Not this week</button></p>
+      </div>
+    </div>`;
+  }
+
+  function stageEvent() {
+    const ev = G.currentEvent;
+    return `<div class="stage event">
+      <div class="ticker"><span class="live">INCOMING</span><span class="txt">${esc(ev.title)} — you have to say something</span></div>
+      <div class="stagebody">
+        <span class="kicker">${ev.tag}</span>
+        <h2>${esc(ev.title)}</h2>
+        <div class="body">${ev.text}</div>
+        <div class="opts">
+          ${ev.opts.map((o, i) => `<button class="opt" data-ev="${i}">
+            <b>${esc(o.label)}</b><span>${esc(o.sub)}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function stageOutcome(kicker, nextLabel) {
+    const pd = G.pending;
+    return `<div class="stage">
+      <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
+      <div class="stagebody">
+        <span class="kicker">${esc(kicker)}</span>
+        <div class="flash">
+          ${pd.text}
+          ${pd.deltas && pd.deltas.length ? `<div class="deltas">${pd.deltas.map(d =>
+            `<span class="delta ${d.good ? 'g' : d.bloc ? 'n' : 'b'}">${esc(d.label)} ${d.delta > 0 ? '+' : ''}${d.delta}${d.bloc ? 'pts' : ''}</span>`).join('')}</div>` : ''}
+        </div>
+        <p style="margin:20px 0 0"><button class="btn" data-next="1">${esc(nextLabel)} &rarr;</button></p>
+      </div>
+    </div>`;
+  }
+
+  function stageDebate() {
+    const q = DEBATE[G.debateIndex];
+    return `<div class="stage event">
+      <div class="ticker"><span class="live">LIVE</span><span class="txt">Leaders' debate · question ${G.debateIndex + 1} of ${DEBATE.length}${G.prep ? ' · ' + G.prep + ' prep session' + (G.prep > 1 ? 's' : '') + ' behind you' : ' · no prep done'}</span></div>
+      <div class="stagebody">
+        <span class="kicker">The debate</span>
+        <h2>${esc(q.q)}</h2>
+        <div class="opts">
+          ${q.opts.map((o, i) => `<button class="opt" data-deb="${i}">
+            <b>${esc(o.label)}</b><span>${esc(o.sub)}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function tickerText() {
+    const last = G.log[0];
+    return last ? 'LATEST: ' + stripTags(last.text) : 'The campaign continues.';
+  }
+
+  /* ================= right column ================= */
+  function rightCol(pav, proj) {
+    const base = { you: 45, granger: 39, vale: 30, other: 6 };
+    const delta = proj.counts.you - 45;
+    return `
+      <div class="panel">
+        <h4>Poll of polls</h4>
+        ${chartSVG()}
+        <div class="legend">
+          <span><i style="background:var(--amber)"></i>You</span>
+          <span><i style="background:${RIVALS.granger.colour}"></i>Granger</span>
+          <span><i style="background:${RIVALS.vale.colour}"></i>Vale</span>
+        </div>
+        ${pollTable()}
+      </div>
+
+      <div class="panel">
+        <h4>Projection · 120 seats</h4>
+        <div class="seatbar">
+          <i style="width:${proj.counts.you / 1.2}%;background:var(--amber)"></i>
+          <i style="width:${proj.counts.granger / 1.2}%;background:${RIVALS.granger.colour}"></i>
+          <i style="width:${proj.counts.vale / 1.2}%;background:${RIVALS.vale.colour}"></i>
+          <i style="width:${proj.counts.other / 1.2}%;background:#4b5466"></i>
+        </div>
+        <div class="seatlegend">
+          <span style="color:var(--amber)">${proj.counts.you}</span>
+          <span style="color:${RIVALS.granger.colour}">${proj.counts.granger}</span>
+          <span style="color:${RIVALS.vale.colour}">${proj.counts.vale}</span>
+          <span>${proj.counts.other}</span>
+        </div>
+        <div class="majority">${proj.counts.you >= MAJORITY
+          ? `<b>Majority</b> — ${proj.counts.you - MAJORITY} above the line`
+          : `${MAJORITY - proj.counts.you} short of a majority · ${delta >= 0 ? '+' : ''}${delta} on last time`}</div>
+        <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
+          <span class="pill up">+${proj.gains} gains</span>
+          <span class="pill down">−${proj.losses} losses</span>
+          <span class="pill">${proj.holds} held</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>Campaign diary</h4>
+        <div class="log">
+          ${G.log.slice(0, 16).map(l => `<div class="li"><i>W${l.week}</i>${l.text}</div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  function pollTable() {
+    const rows = G.polls.slice(-3).reverse();
+    return `<table class="ptab">
+      <thead><tr><th>Firm</th><th>Fieldwork</th><th>n</th><th>You</th><th>Gr</th><th>Va</th></tr></thead>
+      <tbody>${rows.map(p => `<tr>
+        <td>${esc(p.firm.split(' ')[0])}</td>
+        <td style="color:#5f6879">${p.fieldwork}</td>
+        <td style="color:#5f6879">${p.n}</td>
+        <td style="color:var(--amber);font-weight:600">${p.you.toFixed(1)}</td>
+        <td>${p.granger.toFixed(1)}</td>
+        <td>${p.vale.toFixed(1)}</td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <div style="font-family:var(--mono);font-size:9.5px;color:#5f6879;margin-top:6px">MoE ±${(G.polls[G.polls.length - 1].moe || 2.5)} · published polls carry error. Yours does not.</div>`;
+  }
+
+  function chartSVG() {
+    const W = 300, H = 132, L = 25, Rr = 7, T = 10, B = 16;
+    const h = G.popHistory;
+    const all = h.flatMap(d => [d.you, d.granger, d.vale]);
+    let lo = Math.max(0, Math.floor((Math.min(...all) - 4) / 5) * 5);
+    let hi = Math.min(100, Math.ceil((Math.max(...all) + 4) / 5) * 5);
+    if (hi - lo < 10) hi = lo + 10;
+    const X = i => h.length < 2 ? L + (W - L - Rr) / 2 : L + (W - L - Rr) * (i / (h.length - 1));
+    const Y = v => H - B - (H - B - T) * (v - lo) / (hi - lo);
+    const moe = (pollAverage(G) || { moe: 2.5 }).moe || 2.5;
+
+    const grid = [lo, (lo + hi) / 2, hi].map(v =>
+      `<line x1="${L}" y1="${Y(v)}" x2="${W - Rr}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/>
+       <text x="0" y="${Y(v) + 3}" fill="#5f6879" font-size="8" font-family="monospace">${Math.round(v)}</text>`).join('');
+
+    let band = '';
+    if (h.length > 1) {
+      const up = h.map((d, i) => `${X(i).toFixed(1)},${Y(d.you + moe).toFixed(1)}`);
+      const dn = h.map((d, i) => `${X(i).toFixed(1)},${Y(d.you - moe).toFixed(1)}`).reverse();
+      band = `<polygon points="${up.join(' ')} ${dn.join(' ')}" fill="rgba(242,177,52,.10)" stroke="none"/>`;
+    }
+
+    const series = (key, colour) => {
+      if (h.length === 1) return `<circle cx="${X(0)}" cy="${Y(h[0][key])}" r="2.6" fill="${colour}"/>`;
+      const pts = h.map((d, i) => `${X(i).toFixed(1)},${Y(d[key]).toFixed(1)}`).join(' ');
+      const last = h[h.length - 1];
+      return `<polyline points="${pts}" fill="none" stroke="${colour}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="${X(h.length - 1)}" cy="${Y(last[key])}" r="2.7" fill="${colour}"/>`;
+    };
+
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:132px">
+      ${grid}
+      <text x="${L}" y="${H - 4}" fill="#5f6879" font-size="8" font-family="monospace">W1</text>
+      <text x="${W - Rr}" y="${H - 4}" fill="#5f6879" font-size="8" font-family="monospace" text-anchor="end">W${G.week}</text>
+      ${band}
+      ${series('vale', RIVALS.vale.colour)}
+      ${series('granger', RIVALS.granger.colour)}
+      ${series('you', 'var(--amber)')}
+    </svg>`;
+  }
+
+  /* ================= interaction ================= */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+
+    if (t.dataset.preset) { setup.preset = t.dataset.preset; renderIntro(); return; }
+    if (t.dataset.diff) { setup.difficulty = t.dataset.diff; renderIntro(); return; }
+    if (t.id === 'start') { startGame(); return; }
+    if (t.dataset.restart) { restart(); return; }
+    if (t.dataset.same) { $('#intro').classList.remove('hide'); $('#results').classList.add('hide'); startGame(); return; }
+    if (t.dataset.skip) { skipElection(); return; }
+    if (t.dataset.neg) { answerNegotiation(t.dataset.neg === 'yes'); return; }
+
+    if (!G) return;
+
+    if (t.dataset.act) {
+      const a = ACTION_BY_ID[t.dataset.act];
+      if (!canRun(G, a)) { toast(G.funds < a.funds ? 'Not enough cash.' : 'That breaks the spending limit.'); return; }
+      if (a.pick === 'bloc') { G._sub = { id: a.id, kind: 'bloc' }; G.phase = 'sub'; renderGame(); return; }
+      if (a.pick === 'type') { G._sub = { id: a.id, kind: 'type' }; G.phase = 'sub'; renderGame(); return; }
+      if (a.pick === 'axis') { G._sub = { id: 'policy', kind: 'axis' }; G.phase = 'sub'; renderGame(); return; }
+      G.pending = doAction(G, a.id);
+      G.phase = 'actionout'; renderGame(); return;
+    }
+
+    if (t.dataset.bloc) { G.pending = doAction(G, 'canvass', { bloc: t.dataset.bloc }); G.phase = 'actionout'; renderGame(); return; }
+    if (t.dataset.type) { G.pending = doAction(G, 'target', { type: t.dataset.type }); G.phase = 'actionout'; renderGame(); return; }
+    if (t.dataset.axis) { G.pending = doAction(G, 'policy', { axis: t.dataset.axis, dir: +t.dataset.dir }); G.phase = 'actionout'; renderGame(); return; }
+    if (t.dataset.back) { G.phase = 'action'; G._sub = null; renderGame(); return; }
+
+    if (t.dataset.next !== undefined) {
+      if (G.phase === 'actionout') {
+        if (G.currentEvent) { G.phase = 'event'; renderGame(); } else endWeek();
+        return;
+      }
+      if (G.phase === 'eventout') { endWeek(); return; }
+      if (G.phase === 'debateout') {
+        if (G.debateIndex < DEBATE.length - 1) { G.debateIndex++; G.phase = 'debate'; renderGame(); }
+        else finishDebate();
+        return;
+      }
+    }
+
+    if (t.dataset.ev) { G.pending = resolveEvent(G, +t.dataset.ev); G.phase = 'eventout'; renderGame(); return; }
+    if (t.dataset.deb) { G.pending = debateAnswer(G, +t.dataset.deb); G.phase = 'debateout'; renderGame(); return; }
+  });
+
+  function endWeek() {
+    advanceWeek(G);
+    if (G.phase === 'results') return showElection();
+    renderGame();
+  }
+
+  function finishDebate() {
+    const s = G.debateScore;
+    const bonus = s >= 7 ? 1.8 : s >= 5 ? 1.0 : s >= 3 ? 0.2 : -0.9;
+    const verdict = s >= 7 ? 'You win on points and on clips. Three days of momentum follow you around.'
+      : s >= 5 ? 'Broadly a draw, which against two opponents is a win.'
+        : s >= 3 ? 'You survive it. Nobody remembers a single answer, including you.'
+          : 'It is a bad night. Two answers will be replayed for a decade.';
+    applyFx(G, { momentum: bonus, trust: s >= 7 ? 3 : s >= 5 ? 1 : -2 });
+    G.log.unshift({ week: G.week, text: `<b>The leaders' debate.</b> ${verdict}` });
+    advanceWeek(G);
+    if (G.phase === 'results') return showElection();
+    renderGame();
+  }
+
+  /* ================= election night ================= */
+  function showElection() {
+    ELECTION = runElection(G);
+    $('#game').classList.add('hide');
+    $('#results').classList.remove('hide');
+    const R = ELECTION;
+
+    $('#results').innerHTML = `
+      <div class="res-head">
+        <span class="kicker">Election night · 120 seats · ${esc(G.party)}</span>
+        <h2 id="el-head">The count</h2>
+        <p id="el-sub">Declarations coming in. Safe seats first; the marginals will decide it.</p>
+      </div>
+
+      <div class="tally" id="el-tally">
+        ${['you', 'granger', 'vale', 'other'].map(p => `
+          <div class="tcell" data-p="${p}">
+            <span class="tsw" style="background:${p === 'you' ? 'var(--amber)' : p === 'other' ? '#4b5466' : RIVALS[p].colour}"></span>
+            <span class="tname">${p === 'you' ? esc(G.party) : p === 'other' ? 'Others' : RIVALS[p].short}</span>
+            <b class="tnum" id="tn-${p}">0</b>
+          </div>`).join('')}
+        <div class="tcell"><span class="tsw" style="background:#2a3242"></span><span class="tname">Declared</span><b class="tnum" id="tn-declared">0</b></div>
+      </div>
+
+      <div class="map" id="el-map">${R.rows.map(r => `<i data-seat="${r.seat.id}" title="${esc(r.seat.name)}"></i>`).join('')}</div>
+      <div class="mapcap">Each square is a constituency · ${MAJORITY} for a majority</div>
+
+      <div class="ticker" style="border-radius:10px" id="el-ticker"><span class="live">DECLARING</span><span class="txt" id="el-last">Waiting for the first declaration…</span></div>
+
+      <p style="margin-top:18px"><button class="btn ghost" data-skip="1" id="el-skip">Skip to the result &rarr;</button></p>
+
+      <div id="verdict"></div>`;
+
+    window.scrollTo(0, 0);
+    runDeclarations();
+  }
+
+  function runDeclarations() {
+    const R = ELECTION;
+    const cells = [...document.querySelectorAll('#el-map i')];
+    let i = 0;
+    const step = 3;
+    const speed = 75;
+    clearInterval(elTimer);
+    elTimer = setInterval(() => {
+      if (i >= R.decls.length) { clearInterval(elTimer); finishCount(); return; }
+      for (let k = 0; k < step && i < R.decls.length; k++, i++) {
+        const d = R.decls[i];
+        const c = cells.find(x => +x.dataset.seat === d.id);
+        if (c) c.className = d.winner;
+        if (k === step - 1 || i === R.decls.length - 1) {
+          $('#el-last').textContent = declText(d);
+        }
+        for (const p of ['you', 'granger', 'vale', 'other']) {
+          const el = $('#tn-' + p);
+          if (el) el.textContent = d.counts[p];
+        }
+        const dt = $('#tn-declared');
+        if (dt) dt.textContent = i + 1;
+      }
+    }, speed);
+  }
+
+  function declText(d) {
+    const w = d.winner === 'you' ? 'YOU HOLD' : d.winner === 'granger' ? 'GRANGER' : d.winner === 'vale' ? 'VALE' : 'OTHER';
+    const verb = d.winner === d.holder ? 'hold' : 'GAIN';
+    return `${d.name.toUpperCase()} — ${d.winner === 'you' ? 'YOU' : w} ${verb}, majority ${d.margin.toFixed(0)} pts, turnout ${d.turnout}%.`;
+  }
+
+  function skipElection() {
+    clearInterval(elTimer);
+    const R = ELECTION;
+    const cells = [...document.querySelectorAll('#el-map i')];
+    R.decls.forEach((d, i) => {
+      const c = cells.find(x => +x.dataset.seat === d.id);
+      if (c) c.className = d.winner;
+      for (const p of ['you', 'granger', 'vale', 'other']) {
+        const el = $('#tn-' + p);
+        if (el) el.textContent = d.counts[p];
+      }
+    });
+    const dt = $('#tn-declared');
+    if (dt) dt.textContent = R.decls.length;
+    $('#el-last').textContent = 'All 120 constituencies declared.';
+    finishCount();
+  }
+
+  function finishCount() {
+    const R = ELECTION;
+    const c = R.counts;
+    const won = c.you >= MAJORITY;
+    const head = $('#el-head'), sub = $('#el-sub');
+    head.innerHTML = `${c.you} seats <em style="color:var(--muted);font-size:.5em;font-style:normal">/ 120</em>`;
+    sub.textContent = `${R.national.you.toFixed(1)}% of the vote · turnout ${R.turnout.toFixed(1)}% · ${R.gains.length} gains, ${R.losses.length} losses`;
+
+    const skip = $('#el-skip');
+    if (skip) skip.style.display = 'none';
+
+    const V = verdictFor(G, { counts: c, national: R.national, turnout: R.turnout, gains: R.gains, losses: R.losses, bestType: R.bestType });
+    const cs = coalitionState(G, { counts: c });
+    const canNegotiate = cs && !cs.impossible && c.you < MAJORITY;
+
+    $('#verdict').innerHTML = `
+      <div class="verdict">
+        <span class="kicker">The result</span>
+        <h3>${esc(V.headline)} — <em style="font-family:var(--serif);color:var(--amber)">${esc(V.tag)}</em></h3>
+        <p>${esc(V.body)}</p>
+        <div class="statsgrid">
+          <div class="sg"><b style="color:var(--amber)">${c.you}</b><span>Your seats</span></div>
+          <div class="sg"><b style="color:${RIVALS.granger.colour}">${c.granger}</b><span>Granger</span></div>
+          <div class="sg"><b style="color:${RIVALS.vale.colour}">${c.vale}</b><span>Vale</span></div>
+          <div class="sg"><b>${c.other}</b><span>Others</span></div>
+          <div class="sg"><b>${R.national.you.toFixed(1)}%</b><span>Your vote</span></div>
+          <div class="sg"><b>${G.debateScore.toFixed(1)}</b><span>Debate score</span></div>
+        </div>
+        <div class="resbtns">
+          ${canNegotiate ? '<button class="btn" data-neg-open="1" id="negopen">Enter coalition talks &rarr;</button>' : ''}
+          <button class="btn ${canNegotiate ? 'ghost' : ''}" data-restart="1">Run again &rarr;</button>
+        </div>
+      </div>`;
+
+    if (canNegotiate) {
+      document.getElementById('negopen').addEventListener('click', () => startNegotiation(cs));
+    }
+  }
+
+  /* ---------------- coalition ---------------- */
+  function startNegotiation(cs) {
+    const demands = coalitionDemands(G, cs.partner);
+    NEG = { cs, demands, i: 0, score: 0, log: [] };
+    renderNegotiation();
+  }
+
+  function renderNegotiation() {
+    const { cs, demands, i, score, log } = NEG;
+    const done = i >= demands.length;
+    const partnerName = cs.partner === 'other' ? 'the independents and small parties' : RIVALS[cs.partner].name;
+
+    if (done) return renderNegotiationOutcome();
+
+    const d = demands[i];
+    $('#verdict').innerHTML = `
+      <div class="verdict">
+        <span class="kicker">Coalition talks · round ${i + 1} of ${demands.length}</span>
+        <h3>${cs.partner === 'other' ? 'The crossbench' : RIVALS[cs.partner].party} wants something</h3>
+        <p style="color:var(--muted);font-size:13px">You hold ${cs.counts ? cs.counts.you : ''}${cs.counts ? ' seats' : ''}. You need ${cs.need} more to govern. ${partnerName} has ${cs.seats}. Their price:</p>
+        <div class="flash" style="border-left-color:${cs.partner === 'other' ? '#4b5466' : RIVALS[cs.partner].colour}">
+          <b>${esc(d.text)}</b>
+          <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(d.detail)}</div>
+        </div>
+        <div class="resbtns" style="margin-top:18px">
+          <button class="btn" data-neg="yes">Accept the demand</button>
+          <button class="btn ghost" data-neg="no">Refuse</button>
+        </div>
+        <p style="color:#5f6879;font-size:11.5px;margin-top:14px">Goodwill: ${score > 0 ? '+' : ''}${score}${log.length ? ' · ' + log.join(' · ') : ''}</p>
+      </div>`;
+  }
+
+  function answerNegotiation(yes) {
+    const { demands, i, cs } = NEG;
+    const d = demands[i];
+    if (yes) {
+      NEG.score += d.kind === 'spend' ? 0.5 : 1;
+      NEG.log.push('conceded');
+      if (d.kind === 'policy') {
+        G.pos[d.axis] = clamp(G.pos[d.axis] + d.dir, -2, 2);
+        G.unity = clamp(G.unity - 3, 0, 100);
+      } else {
+        G.trust = clamp(G.trust - 3, 0, 100);
+      }
+    } else {
+      NEG.score -= d.kind === 'spend' ? 0.3 : 0.8;
+      NEG.log.push('refused');
+    }
+    NEG.i++;
+    renderNegotiation();
+  }
+
+  function renderNegotiationOutcome() {
+    const { cs, score } = NEG;
+    const deal = score >= 1;
+    const partnerName = cs.partner === 'other' ? 'the crossbench' : RIVALS[cs.partner].party;
+    const text = deal
+      ? `At 2:40am, on the fourth draft of a document that will be broken within eighteen months, ${partnerName} agrees to support your government. You are Prime Minister — of a coalition that disagrees about almost everything, on a timetable nobody believes.`
+      : `The talks collapse on a Tuesday. ${partnerName} walk out citing "a lack of seriousness", and by the weekend they are in a confidence arrangement with your rival. You are the largest party in opposition, which is a very specific sort of hell.`;
+
+    $('#verdict').innerHTML = `
+      <div class="verdict">
+        <span class="kicker">The outcome</span>
+        <h3>${deal ? 'You form a government' : 'The talks collapse'}</h3>
+        <p>${esc(text)}</p>
+        <div class="statsgrid">
+          <div class="sg"><b style="color:var(--amber)">${cs.counts ? cs.counts.you : ''}</b><span>Your seats</span></div>
+          <div class="sg"><b>${cs.seats}</b><span>Partner seats</span></div>
+          <div class="sg"><b>${score > 0 ? '+' : ''}${score.toFixed(1)}</b><span>Goodwill</span></div>
+          <div class="sg"><b>${Math.round(G.unity)}</b><span>Party unity</span></div>
+        </div>
+        <div class="resbtns"><button class="btn" data-restart="1">Run it again &rarr;</button></div>
+      </div>`;
+  }
+
+  function restart() {
+    clearInterval(elTimer);
+    $('#results').classList.add('hide');
+    $('#intro').classList.remove('hide');
+    G = null; ELECTION = null; NEG = null;
+    renderIntro();
+    window.scrollTo(0, 0);
+  }
+
+  renderIntro();
+  $('#f-cand').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+})();
+
+</script>
+</body>
+</html>
