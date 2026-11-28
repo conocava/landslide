@@ -78,7 +78,6 @@ h1.title em{font-style:italic;color:var(--amber)}
 .introGrid{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{font-family:var(--serif);font-size:20px;margin-bottom:14px}
-.card p.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
 .field{margin-bottom:14px}
 .field label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 input[type=text]{
@@ -217,7 +216,6 @@ input[type=text]:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(242,1
 .ticker .txt{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stagebody{padding:22px 24px 24px}
 .stage h2{font-family:var(--serif);font-size:clamp(22px,2.4vw,30px);letter-spacing:-.01em;margin-bottom:6px}
-.stage .lede{color:var(--muted);font-size:13.5px;margin:0 0 18px;max-width:62ch}
 
 /* actions */
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -1417,10 +1415,6 @@ ACTIONS.forEach(a => ACTION_BY_ID[a.id] = a);
 
 function canRun(G, a) {
   return G.funds >= a.funds;
-}
-
-function overspent(G) {
-  return G.spendTotal > SPEND_TOTAL;
 }
 
 function doAction(G, id, opts = {}) {

@@ -358,10 +358,6 @@ function canRun(G, a) {
   return G.funds >= a.funds;
 }
 
-function overspent(G) {
-  return G.spendTotal > SPEND_TOTAL;
-}
-
 function doAction(G, id, opts = {}) {
   const a = ACTION_BY_ID[id];
   let text = '';
