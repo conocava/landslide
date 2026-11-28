@@ -17,7 +17,12 @@
 const WEEKS = 30;
 const TOTAL_SEATS = 120;
 const MAJORITY = 61;
-const SPEND_LIMIT = 45;      // £k per week, statutory
+let ANCHOR_COST = 0.11;    // cost of drifting from your members' instincts
+let WARM_SCALE = 0.45;     // persuasion sensitivity (events are authored in these units)
+let WARM_CAP = 0.135;      // ceiling on bloc-level persuasion
+const SPEND_LIMIT = 45;      // £k reported in any single week
+const SPEND_TOTAL = 340;     // £k permitted across the regulated campaign period
+const OVERSPEND_FINE = 60;   // £k, plus the reputation
 const STAFF_COST = 5;        // £k per week overheads
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -128,7 +133,7 @@ function blocPropensity(G, party, blocId) {
   if (party === 'you') {
     s += (G.warm[blocId] || 0);
     const drift = platformDistance(G.pos, G.memberPos);
-    s *= (0.97 + G.trust / 1200) * (1 + G.momentum * 0.010) * (1 - 0.075 * drift);
+    s *= (0.97 + G.trust / 1200) * (1 + G.momentum * 0.010) * (1 - ANCHOR_COST * drift);
     s *= (1 - 0.05 * (G.posMoves || 0) / 12);   // no fixed beliefs is a cost
   } else {
     s *= G.rivals[party].aura;
@@ -290,8 +295,12 @@ function applyFx(G, fx) {
 
   if (fx.warm) {
     for (const k in fx.warm) {
-      const v = fx.warm[k] * 0.45;              // share points within the bloc
-      G.warm[k] = clamp((G.warm[k] || 0) + v, -0.09, 0.10);
+      const raw = fx.warm[k] * WARM_SCALE;      // share points within the bloc
+      const cur = G.warm[k] || 0;
+      // diminishing returns: the nearer a bloc is to its ceiling, the less each push is worth
+      const room = cur > 0 ? Math.max(0, 1 - cur / WARM_CAP) : 1;
+      const v = raw > 0 ? raw * Math.pow(room, 0.85) : raw;
+      G.warm[k] = clamp(cur + v, -WARM_CAP * 0.8, WARM_CAP);
       push(BLOCS_BY_ID[k].short, +(v * 100).toFixed(1), v > 0, true);
     }
   }
@@ -346,9 +355,11 @@ const ACTION_BY_ID = {};
 ACTIONS.forEach(a => ACTION_BY_ID[a.id] = a);
 
 function canRun(G, a) {
-  if (G.funds < a.funds) return false;
-  if (G.spendWeek + a.funds > SPEND_LIMIT) return false;
-  return true;
+  return G.funds >= a.funds;
+}
+
+function overspent(G) {
+  return G.spendTotal > SPEND_TOTAL;
 }
 
 function doAction(G, id, opts = {}) {
@@ -358,13 +369,14 @@ function doAction(G, id, opts = {}) {
 
   G.funds -= a.funds;
   G.spendWeek += a.funds;
+  G.spendTotal += a.funds;
   G.energy = clamp(G.energy - a.energy, 0, 100);
   const rnd = G.rng;
 
   switch (id) {
     case 'tour': {
       deltas = applyFx(G, {
-        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.042])),
+        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.092])),
         momentum: 0.45, trust: 0.6
       });
       text = `<p>Six cities in four days: a warehouse in Ashby North, a community hall in Marsh End, a half-empty conference centre in Vintry. The message never changes, which is the point. Local reporters ask local questions and you give national answers.</p>`;
@@ -384,7 +396,7 @@ function doAction(G, id, opts = {}) {
     }
     case 'ads': {
       deltas = applyFx(G, {
-        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.05])),
+        warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.110])),
         momentum: 0.55
       });
       text = `<p>£260,000 of airtime: thirty seconds, your face, four numbers and one flag. Focus groups call it "not annoying", which is the highest compliment advertising has ever received. The return is real, and so is the invoice.</p>`;
@@ -392,7 +404,7 @@ function doAction(G, id, opts = {}) {
     }
     case 'fund': {
       const biz = blocShares(G).business.you;
-      const take = Math.round(10 + biz * 85 + rnd() * 8);
+      const take = Math.round(12 + biz * 95 + rnd() * 10);
       G.funds += take;
       deltas = [{ label: 'Cash', delta: take, good: true }];
       deltas = deltas.concat(applyFx(G, { trust: -1.2 }));
@@ -401,7 +413,7 @@ function doAction(G, id, opts = {}) {
     }
     case 'canvass': {
       const b = BLOCS_BY_ID[opts.bloc];
-      deltas = applyFx(G, { turnout: { [opts.bloc]: 0.05 }, warm: { [opts.bloc]: 0.03 }, trust: 1 });
+      deltas = applyFx(G, { turnout: { [opts.bloc]: 0.05 }, warm: { [opts.bloc]: 0.060 }, trust: 1 });
       text = `<p>Nine hundred doors, four blisters, one dog. The data team says the ${b.name.toLowerCase()} are now measurably more likely to actually turn up — which, on the night, is worth more than any advertisement.</p>`;
       break;
     }
@@ -414,7 +426,7 @@ function doAction(G, id, opts = {}) {
       const reaction = {};
       for (const b of BLOCS) {
         const wants = Math.sign(b.ideal[axis] - before);
-        reaction[b.id] = (wants === dir ? 1 : -1) * 0.045 * b.sal[axis];
+        reaction[b.id] = (wants === dir ? 1 : -1) * 0.090 * b.sal[axis];
       }
       G.posMoves = (G.posMoves || 0) + 1;
       deltas = applyFx(G, { warm: reaction, momentum: 0.35, trust: reverse ? -6.5 : -2.2 });
@@ -429,7 +441,7 @@ function doAction(G, id, opts = {}) {
       break;
     }
     case 'media': {
-      deltas = applyFx(G, { trust: 3, momentum: 0.2 });
+      deltas = applyFx(G, { trust: 3, momentum: 0.2, warm: Object.fromEntries(BLOCIDS.map(b => [b, 0.040])) });
       text = `<p>Six interviews, one hostile phone-in, and a podcast host who asks about your favourite biscuit for eleven minutes. You are competent, human and slightly over-rehearsed.</p>`;
       if (G.energy < 35 && rnd() < 0.4) {
         deltas = deltas.concat(applyFx(G, { trust: -5, momentum: -0.6 }));
@@ -517,12 +529,24 @@ function advanceWeek(G) {
   G.week++;
   if (G.week > WEEKS) { G.phase = 'results'; return; }
 
-  // upkeep, recovery, decay
-  G.funds = Math.max(0, G.funds - STAFF_COST);
+  // statutory spending limit enforcement
+  if (G.spendTotal > SPEND_TOTAL && !G.flags.overspent) {
+    G.flags.overspent = true;
+    G.funds = Math.max(0, G.funds - OVERSPEND_FINE);
+    G.trust = clamp(G.trust - 9, 0, 100);
+    G.unity = clamp(G.unity - 4, 0, 100);
+    G.log.unshift({ week: G.week, text: `<b>The Electoral Commission writes.</b> You have exceeded the campaign spending limit by £${Math.round(G.spendTotal - SPEND_TOTAL)}k. Fine issued, investigation opened.` });
+  }
+
+  // upkeep, small-donor income, recovery, decay
+  const donors = blocShares(G);
+  const grassroots = 2 + 15 * (donors.youth.you + donors.public.you + donors.suburb.you * 0.4);
+  G.funds = Math.max(0, G.funds - STAFF_COST + grassroots);
+  G.income = Math.round(grassroots);
   G.energy = clamp(G.energy + 7, 0, 100);
   G.momentum *= 0.62;
   G.spendWeek = 0;
-  for (const b of BLOCIDS) G.warm[b] *= 0.975;
+  for (const b of BLOCIDS) G.warm[b] *= 0.955;
   for (const t of SEAT_TYPES) G.local[t.id] = (G.local[t.id] || 0) * 0.82;
   for (const p of ['granger', 'vale']) {
     G.rivals[p].aura = clamp(G.rivals[p].aura + gauss(G.rng, 0.018), 0.90, 1.10);
@@ -587,12 +611,12 @@ function newGame(cfg) {
   const preset = PRESETS[cfg.preset] || PRESETS.centre;
   const diff = cfg.difficulty || 'normal';
   const mod = {
-    easy: { aura: 0.95, funds: 1.35, energy: 1.1 },
+    easy: { aura: 0.90, funds: 1.5, energy: 1.15 },
     normal: { aura: 1, funds: 1, energy: 1 },
-    brutal: { aura: 1.05, funds: 0.8, energy: 0.9 }
+    brutal: { aura: 1.10, funds: 0.72, energy: 0.85 }
   }[diff];
 
-  const seed = Math.floor(Math.random() * 1e9);
+  const seed = cfg.seed || Math.floor(Math.random() * 1e9);
   const G = {
     seed, rng: mulberry32(seed),
     party: cfg.party || 'The Lighthouse Party',
@@ -603,7 +627,7 @@ function newGame(cfg) {
     trust: preset.trust,
     unity: 64,
     funds: Math.round(preset.funds * mod.funds),
-    spendWeek: 0,
+    spendWeek: 0, spendTotal: 0,
     energy: 100,
     momentum: 0.35,
     warm: Object.fromEntries(BLOCIDS.map(b => [b, 0])),
@@ -654,7 +678,7 @@ function coalitionState(G, res) {
   for (const p of ['granger', 'vale', 'other']) {
     if (c[p] >= need) options.push(p);
   }
-  if (!options.length) return { partner: null, need, impossible: true };
+  if (!options.length) return { partner: null, need, counts: c, impossible: true };
 
   options.sort((a, b) => {
     const pa = a === 'other' ? { econ: 0, climate: 0.2, social: 0.2, immig: 0.2, world: 0.4 } : RIVALS[a].pos;
@@ -662,7 +686,7 @@ function coalitionState(G, res) {
     return platformDistance(G.pos, pa) - platformDistance(G.pos, pb);
   });
   const partner = options[0];
-  return { partner, need, seats: c[partner], impossible: false, score: 0 };
+  return { partner, need, seats: c[partner], counts: c, impossible: false, score: 0 };
 }
 
 function coalitionDemands(G, partner) {
@@ -676,13 +700,13 @@ function coalitionDemands(G, partner) {
     const dir = Math.sign(p.pos[ax] - G.pos[ax]) || 1;
     demands.push({
       kind: 'policy', axis: ax, dir,
-      text: `${p.party} want a public commitment on ${AXIS_META[ax].name.toLowerCase()}: ${dir > 0 ? AXIS_META[ax].hi : AXIS_META[ax].lo}.`,
+      text: `${p.party} wants a public commitment on ${AXIS_META[ax].name.toLowerCase()} — ${(dir > 0 ? AXIS_META[ax].hi : AXIS_META[ax].lo).toLowerCase()}.`,
       detail: 'Accepting binds your platform and your party. Refusing may end the talks.'
     });
   }
   demands.push({
     kind: 'spend',
-    text: `${p.party} demand three cabinet seats and a £14bn capital programme in their regions.`,
+    text: `${p.party} demands three cabinet seats and a £14bn capital programme in their regions.`,
     detail: 'Costs you credibility with the markets and your own right flank.'
   });
   return demands;
@@ -755,6 +779,10 @@ function dominantBloc(seat) {
 }
 
 /* ---------------- verdict ---------------- */
+function leadsHouse(counts) {
+  return counts.you >= counts.granger && counts.you >= counts.vale;
+}
+
 function verdictFor(G, res) {
   const c = res.counts.you;
   let tag, headline, body;
@@ -767,10 +795,10 @@ function verdictFor(G, res) {
       : c >= 76
         ? `${c} seats. A real majority, the kind you can govern with on a wet Tuesday — though the whips are already counting who might rebel on the finance bill.`
         : `${c} seats, a majority of ${c - MAJORITY}. Enough to govern, not enough to relax. Two by-elections from chaos, and your backbenchers know it.`;
-  } else if (c >= 50) {
+  } else if (leadsHouse({ you: c, granger: res.counts.granger, vale: res.counts.vale })) {
     headline = 'Hung parliament';
-    tag = 'You hold the most seats';
-    body = `${c} seats — the largest party, but short of the line. After nine days of talks you form a government on a confidence-and-supply deal, which will work for about a year and then become the story of the decade.`;
+    tag = 'You have the first attempt';
+    body = `${c} seats — the largest party, but ${MAJORITY - c} short of the line. Nothing is decided yet: the next nine days are spent in hotel function rooms, and the arithmetic belongs to whoever is willing to pay for it.`;
   } else if (c >= 34) {
     headline = 'No majority';
     tag = 'Someone else gets the first attempt';
@@ -782,7 +810,8 @@ function verdictFor(G, res) {
   }
 
   const nat = res.national;
-  const extra = `You finished on ${nat.you.toFixed(1)}% of the vote with ${res.gains.length} gains and ${res.losses.length} losses, ` +
+  const pl = n => n === 1 ? '' : 's';
+  const extra = `You finished on ${nat.you.toFixed(1)}% of the vote with ${res.gains.length} gain${pl(res.gains.length)} and ${res.losses.length} loss${pl(res.losses.length)}, ` +
     `strongest in ${SEAT_TYPE_BY_ID[res.bestType[0]].name.toLowerCase()} (${res.bestType[1].won} of ${res.bestType[1].total}). ` +
     `Turnout was ${res.turnout.toFixed(1)}%. Final trust rating: ${Math.round(G.trust)}/100 — ` +
     (G.trust > 70 ? 'unusually well regarded for someone in politics.'

@@ -66,7 +66,7 @@ const RIVALS = {
 /* Starting platforms — your "instincts" */
 const PRESETS = {
   centre: { id: 'centre', name: 'The Fixer', blurb: 'Trust the middle. Bore them into voting for you.',
-    pos: { econ: .1, climate: .2, social: .1, immig: 0, world: .3 }, trust: 58, funds: 78 },
+    pos: { econ: .1, climate: .2, social: .1, immig: 0, world: .3 }, trust: 62, funds: 96 },
   left:   { id: 'left', name: 'The Standard-Bearer', blurb: 'Tax the top, house the young, save the rivers.',
     pos: { econ: -1.5, climate: 1.6, social: 1.4, immig: 1, world: .8 }, trust: 52, funds: 64 },
   right:  { id: 'right', name: 'The Iron Voice', blurb: 'Borders, jobs, flags. Simple words, big rooms.',

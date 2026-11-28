@@ -20,14 +20,13 @@
       <span class="kicker">An election simulator &middot; 30 weeks &middot; 120 seats</span>
       <div class="row">
         <h1 class="title">Land<em>slide</em></h1>
-        <p class="tagline">You have thirty weeks, a party with a rented office, and <b>one country that is not sure about you</b>. Win 61 of 120 seats. Everything is a trade-off.</p>
+        <p class="tagline">You have thirty weeks, a party with a rented office, and <b>one country that is not sure about you</b>. Win 61 of 120 seats.</p>
       </div>
     </div>
 
     <div class="introGrid">
       <div class="card">
         <h3>Your campaign</h3>
-        <p class="sub">Names are yours. Everything else has consequences.</p>
         <div class="field">
           <label for="f-party">Party</label>
           <input id="f-party" type="text" maxlength="30" value="The Lighthouse Party" autocomplete="off">
@@ -37,7 +36,7 @@
           <input id="f-cand" type="text" maxlength="26" placeholder="Your name" autocomplete="off">
         </div>
         <div class="field">
-          <label>Where your instincts sit</label>
+          <label>Instincts</label>
           <div class="choices" id="f-preset"></div>
         </div>
         <div class="field">
@@ -48,23 +47,48 @@
       </div>
 
       <div class="card">
-        <h3>How it works</h3>
-        <p class="sub">Every week: one move, and usually one piece of bad news.</p>
-        <div class="rules" style="grid-template-columns:1fr;margin-top:0">
-          <div class="rule"><b>Six blocs decide it</b><span>Young renters, foundry workers, suburban middles, enterprise, the rural shires and the public sector. Each cares about different things.</span></div>
-          <div class="rule"><b>Your platform is the hand you play</b><span>Move it during the campaign and some blocs love you, others don't. Move it back too soon and the archive clips eat you.</span></div>
-          <div class="rule"><b>Seats, not votes</b><span>120 constituencies across six types. You can win the popular vote and still lose the country.</span></div>
+        <h3>The rules of the game</h3>
+        <div class="iconlist">
+          <div class="iconrow">
+            <span class="ibox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 20a5 5 0 0 1 5.7-4"/></svg></span>
+            <div><b>Six blocs decide it</b><span>Youth, foundry, suburbs, business, rural, public sector.</span></div>
+          </div>
+          <div class="iconrow">
+            <span class="ibox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></span>
+            <div><b>120 seats, first past the post</b><span>Win the vote, lose the country.</span></div>
+          </div>
+          <div class="iconrow">
+            <span class="ibox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg></span>
+            <div><b>Polls are not the result</b><span>Sampling error, house effects, one hidden bias.</span></div>
+          </div>
+          <div class="iconrow">
+            <span class="ibox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1"/></svg></span>
+            <div><b>Money is finite</b><span>A statutory limit, and everyone is watching.</span></div>
+          </div>
+          <div class="iconrow">
+            <span class="ibox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H10L9 22l8.5-11.5H12z"/></svg></span>
+            <div><b>Run out of energy, gaffe on camera</b><span>Thirty weeks is a marathon.</span></div>
+          </div>
         </div>
-        <div class="rule" style="margin-top:14px"><b>Your opposition</b><span>Vic Granger wants the flag, the border and the foundry towns. Dr Ines Vale wants the cities, the spreadsheet and your job. They are both better funded than you.</span></div>
-      </div>
-
-      <div class="rules">
-        <div class="rule"><b>One move a week</b><span>Rallies, ads, doors, policy, press, prep, oppo research — or sleep.</span></div>
-        <div class="rule"><b>Watch your energy</b><span>Run yourself into the ground and you will gaffe on camera. Not a matter of luck.</span></div>
-        <div class="rule"><b>Week 22 is the debate</b><span>Three questions. Whatever you've rehearsed is what you'll have.</span></div>
+        <div class="versus">
+          <div class="vs">
+            <span class="vsdot" style="background:#e2553d"></span>
+            <b>Granger</b><span>The Iron Front · foundry towns, borders, flags</span>
+          </div>
+          <div class="vs">
+            <span class="vsdot" style="background:#7d97f8"></span>
+            <b>Vale</b><span>Civic Alliance · cities, spreadsheets, your job</span>
+          </div>
+        </div>
       </div>
     </div>
-    <p class="footnote">Everything here is fiction. Any resemblance to real politicians is the point.</p>
+
+    <div class="rules">
+      <div class="rule"><b>One move a week</b><span>Thirty moves. Choose them badly.</span></div>
+      <div class="rule"><b>The platform is the hand you play</b><span>Move it, and your members will notice.</span></div>
+      <div class="rule"><b>Week 22 is the debate</b><span>Three questions. No second takes.</span></div>
+    </div>
+    <p class="footnote">Everything here is fiction. Any resemblance is the point.</p>
   </section>
 
   <section id="game" class="hide"></section>

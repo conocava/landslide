@@ -13,7 +13,45 @@
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const stripTags = s => String(s).replace(/<[^>]*>/g, '');
-  const SEAT_TYPE_BY = SEAT_TYPE_BY_ID;
+
+  /* ---------------- icon set ---------------- */
+  const ICONS = {
+    flag: '<path d="M5 21V4h8.5l1.2 2H19v9h-4.3l-1.2-2H5"/>',
+    target: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+    tv: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/>',
+    cash: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
+    door: '<path d="M6 21V4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21"/><path d="M3.2 21h17.6"/><circle cx="14.4" cy="12" r=".9"/>',
+    doc: '<path d="M6.5 2.8h7L18 7.3V21.2H6.5z"/><path d="M13.5 2.8v4.5H18M9.5 12h5.5M9.5 15.5h5.5"/>',
+    mic: '<rect x="9" y="2.6" width="6" height="10.4" rx="3"/><path d="M5.6 11a6.4 6.4 0 0 0 12.8 0M12 17.4V21M9 21h6"/>',
+    bulb: '<path d="M9.5 18.2h5M10.6 21h2.8"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.2 1.1 2.2h5c0-1 .4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    search: '<circle cx="10.6" cy="10.6" r="6.6"/><path d="M15.5 15.5L21 21"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 20a5 5 0 0 1 5.7-4"/>',
+    chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+    moon: '<path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/>',
+    shield: '<path d="M12 2.6l7.4 2.9v6.1c0 4.3-3.1 7.6-7.4 9.8-4.3-2.2-7.4-5.5-7.4-9.8V5.5z"/>',
+    bolt: '<path d="M13.5 1.8L5 13.6h5.3L8.8 22.2 18 10.4h-5.4z" fill="currentColor" stroke="none"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    gauge: '<path d="M4 17.5a8.5 8.5 0 1 1 16 0"/><path d="M12 17.5l4-5.2"/><circle cx="12" cy="17.5" r="1"/>',
+    house: '<path d="M3.5 11L12 3.6 20.5 11V21h-17z"/><path d="M9.5 21v-6.4h5V21"/>',
+    factory: '<path d="M3 21V9.4l5.5 3.2V9.4L14 12.6V8l7 4v9z"/><path d="M7 21v-3.4M12 21v-3.4M17 21v-3.4"/>',
+    leaf: '<path d="M4 20c9 1.5 16-4.5 16-16C10.5 4 3.5 11 4 20z"/><path d="M4 20l7-7"/>',
+    briefcase: '<rect x="2.5" y="7.6" width="19" height="11.8" rx="2.4"/><path d="M8.4 7.6V6a2 2 0 0 1 2-2h3.2a2 2 0 0 1 2 2v1.6M2.5 12.6h19"/>',
+    cross: '<rect x="4" y="4" width="16" height="16" rx="4.4"/><path d="M12 9v6M9 12h6"/>',
+    info: '<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2M12 7.8v.6"/>',
+    pin: '<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>',
+    dot: '<circle cx="12" cy="12" r="3.2"/>'
+  };
+  const ACT_ICON = {
+    tour: 'flag', target: 'target', ads: 'tv', fund: 'cash', canvass: 'door',
+    policy: 'doc', media: 'mic', prep: 'bulb', oppo: 'search', party: 'users',
+    poll: 'chart', rest: 'moon'
+  };
+  const BLOC_ICON = { youth: 'users', heartland: 'factory', suburb: 'house', business: 'briefcase', rural: 'leaf', public: 'cross' };
+
+  function icon(name, size = 16) {
+    const body = ICONS[name] || ICONS.dot;
+    return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
 
   let toastTimer = null;
   function toast(msg) {
@@ -31,16 +69,10 @@
         <span><span class="t">${p.name}</span><span class="d">${p.blurb}</span></span>
       </button>`).join('');
 
-    const diffs = [
-      ['easy', 'Easy', 'Kind press, deeper pockets.'],
-      ['normal', 'Normal', 'A fair fight. Roughly.'],
-      ['brutal', 'Brutal', 'Well-funded rivals, unforgiving country.']
-    ];
-    $('#f-diff').innerHTML = diffs.map(([id, t, d]) => `
-      <button class="choice ${id === setup.difficulty ? 'on' : ''}" data-diff="${id}">
-        <span class="dot"></span>
-        <span><span class="t">${t}</span><span class="d">${d}</span></span>
-      </button>`).join('');
+    const diffs = [['easy', 'Easy'], ['normal', 'Normal'], ['brutal', 'Brutal']];
+    $('#f-diff').innerHTML = diffs.map(([id, t]) => `
+      <button class="segbtn ${id === setup.difficulty ? 'on' : ''}" data-diff="${id}">${t}</button>`).join('');
+    $('#f-diff').className = 'seg';
   }
 
   /* ================= game ================= */
@@ -88,17 +120,16 @@
     </div>`;
   }
 
-  function statRow(label, value, pct, cls) {
+  function statRow(label, value, pct, cls, ico) {
     return `<div class="stat">
-      <div class="lbl"><span>${label}</span><b>${value}</b></div>
+      <div class="lbl"><span>${ico ? icon(ico, 12) : ''}${label}</span><b>${value}</b></div>
       <div class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
     </div>`;
   }
 
   function leftCol(pav, proj) {
     const shares = blocShares(G);
-    const spent = G.spendWeek;
-    const spendPct = 100 * spent / SPEND_LIMIT;
+
     return `
       <div class="panel">
         <div class="cand">
@@ -114,19 +145,19 @@
       <div class="panel">
         <h4>Campaign health</h4>
         <div class="stat">
-          <div class="lbl"><span>Polling average</span><b>${pav.you.toFixed(1)}% <span style="color:#5f6879;font-size:10px">±${(pav.moe || 3).toFixed(1)}</span></b></div>
+          <div class="lbl"><span>${icon('chart', 11)}Polling</span><b>${pav.you.toFixed(1)}% <span style="color:#5f6879;font-size:10px">±${(pav.moe || 3).toFixed(1)}</span></b></div>
           <div class="bar"><i class="amber" style="width:${pav.you}%"></i></div>
         </div>
-        ${statRow('Trust', Math.round(G.trust), G.trust, 'teal')}
-        ${statRow('Party unity', Math.round(G.unity), G.unity, G.unity < 35 ? 'red' : 'blue')}
-        ${statRow('Cash', '£' + Math.round(G.funds) + 'k', G.funds / 1.4, 'blue')}
-        ${statRow('Energy', Math.round(G.energy), G.energy, G.energy < 30 ? 'red' : 'teal')}
+        ${statRow('Trust', Math.round(G.trust), G.trust, 'teal', 'shield')}
+        ${statRow('Unity', Math.round(G.unity), G.unity, G.unity < 35 ? 'red' : 'blue', 'users')}
+        ${statRow('Cash', '£' + Math.round(G.funds) + 'k', G.funds / 1.4, 'blue', 'cash')}
+        ${statRow('Energy', Math.round(G.energy), G.energy, G.energy < 30 ? 'red' : 'teal', 'bolt')}
         <div class="stat">
-          <div class="lbl"><span>Week's spending</span><b>£${spent}k / £${SPEND_LIMIT}k</b></div>
-          <div class="bar"><i class="${spent > SPEND_LIMIT * 0.85 ? 'red' : 'amber'}" style="width:${Math.min(100, spendPct)}%"></i></div>
+          <div class="lbl"><span>${icon('gauge', 11)}Limit</span><b style="${G.spendTotal > SPEND_TOTAL ? 'color:var(--red)' : ''}">£${Math.round(G.spendTotal)}k / £${SPEND_TOTAL}k</b></div>
+          <div class="bar"><i class="${G.spendTotal > SPEND_TOTAL ? 'red' : G.spendTotal > SPEND_TOTAL * 0.85 ? 'amber' : 'blue'}" style="width:${Math.min(100, 100 * G.spendTotal / SPEND_TOTAL)}%"></i></div>
         </div>
         <div class="stat">
-          <div class="lbl"><span>Momentum</span>
+          <div class="lbl"><span>${icon('trend', 11)}Momentum</span>
             <b class="pill ${G.momentum > .1 ? 'up' : G.momentum < -.1 ? 'down' : ''}">${G.momentum > 0 ? '+' : ''}${G.momentum.toFixed(1)}</b>
           </div>
         </div>
@@ -139,18 +170,16 @@
           const rival = Math.max(s.granger, s.vale);
           const lead = s.you - rival;
           return `<div class="bloc">
-            <span class="n">${b.name}</span>
+            <span class="n">${icon(BLOC_ICON[b.id], 13)}${b.name}</span>
             <span class="p" style="color:${lead >= 0 ? 'var(--green)' : 'var(--muted)'}">${(s.you * 100).toFixed(0)}%</span>
             <div class="track"><i style="width:${s.you * 100}%;background:${b.colour};opacity:.85"></i><em style="left:${rival * 100}%"></em></div>
           </div>`;
         }).join('')}
-        <div style="font-size:10.5px;color:#5f6879;margin-top:9px;line-height:1.3">Bar: your share within the bloc. Tick: the leading rival.</div>
       </div>
 
       <div class="panel">
         <h4>Your platform</h4>
         ${AXES.map(a => `<div class="ax"><span class="axn">${AXIS_META[a].name}</span><span class="axv">${posLabel(a)}</span></div>`).join('')}
-        <div style="font-size:10.5px;color:#5f6879;margin-top:9px;line-height:1.3">Members' instincts: ${PRESETS[G.preset].name}. Moving away from them costs unity.</div>
       </div>`;
   }
 
@@ -180,35 +209,30 @@
   function stageAction() {
     const cards = ACTIONS.map(a => {
       const ok = canRun(G, a);
-      let why = '';
-      if (G.funds < a.funds) why = 'no cash';
-      else if (G.spendWeek + a.funds > SPEND_LIMIT) why = 'spending cap';
       return `<button class="act" data-act="${a.id}" ${ok ? '' : 'disabled'} title="${esc(a.detail)}">
-        <div class="h"><span class="ico">${a.icon}</span><span class="nm">${a.name}</span></div>
-        <div class="ds">${a.desc}</div>
-        <div class="cost">
+        <span class="ico">${icon(ACT_ICON[a.id] || 'dot', 18)}</span>
+        <span class="nm">${a.name}</span>
+        ${a.pick ? '<span class="chev">&rsaquo;</span>' : ''}
+        <span class="cost">
           ${a.funds ? `<span class="chip m">£${a.funds}k</span>` : ''}
-          ${a.energy ? `<span class="chip e">−${a.energy} energy</span>` : ''}
-          ${a.pick === 'bloc' ? '<span class="chip">pick a bloc</span>' : ''}
-          ${a.pick === 'type' ? '<span class="chip">pick seats</span>' : ''}
-          ${a.id === 'policy' ? '<span class="chip">pick an issue</span>' : ''}
-          ${why ? `<span class="chip" style="color:var(--red)">${why}</span>` : ''}
-        </div>
+          ${a.energy ? `<span class="chip e">${icon('bolt', 11)}${a.energy}</span>` : ''}
+        </span>
       </button>`;
     }).join('');
 
-    const warn = G.energy < 30
-      ? `<span style="color:var(--red)">You are running on fumes — a gaffe is likely.</span>`
-      : G.spendWeek > SPEND_LIMIT * 0.8 ? `<span style="color:var(--amber)">You are close to the statutory spending cap.</span>`
-        : G.unity < 40 ? `<span style="color:var(--red)">Your own MPs are briefing against you.</span>`
-          : `One move. Then the news cycle does what it does.`;
+    const flags = [];
+    if (G.energy < 30) flags.push(`<span class="flag bad">${icon('bolt', 11)}${Math.round(G.energy)}</span>`);
+    if (G.spendTotal > SPEND_TOTAL) flags.push(`<span class="flag bad">${icon('gauge', 11)}over</span>`);
+    if (G.unity < 40) flags.push(`<span class="flag bad">${icon('users', 11)}${Math.round(G.unity)}</span>`);
 
     return `<div class="stage">
       <div class="ticker"><span class="live">WEEK ${G.week}</span><span class="txt">${tickerText()}</span></div>
       <div class="stagebody">
-        <span class="kicker">${G.week >= 28 ? 'The final stretch' : 'The campaign trail'}</span>
+        <div class="stagehead">
+          <span class="kicker">${G.week >= 28 ? 'The final stretch' : 'The campaign trail'}</span>
+          ${flags.length ? `<span class="flagrow">${flags.join('')}</span>` : ''}
+        </div>
         <h2>What do you do with this week?</h2>
-        <p class="lede">${warn}</p>
         <div class="actions">${cards}</div>
       </div>
     </div>`;
@@ -222,13 +246,16 @@
       <div class="stagebody">
         <span class="kicker">Ground game</span>
         <h2>Whose streets are you walking?</h2>
-        <p class="lede">A turnout operation does not change many minds. It changes who is in the queue at 10pm, which is worth more in the marginals than any advertisement.</p>
         <div class="opts">
           ${BLOCS.map(b => {
             const s = shares[b.id];
             return `<button class="opt" data-bloc="${b.id}">
-              <b>${b.name} <span style="color:${b.colour};font-family:var(--mono);font-size:12px">${(s.you * 100).toFixed(0)}%</span></b>
-              <span>${b.note} Turnout operation so far: +${Math.round((G.turnout[b.id] || 0) * 100)}pts.</span>
+              <b>${icon(BLOC_ICON[b.id], 13)}<span style="color:${b.colour}">${b.name}</span></b>
+              <span class="optmeta">
+                <span>${icon('chart', 11)}${(s.you * 100).toFixed(0)}%</span>
+                <span>${icon('door', 11)}+${Math.round((G.turnout[b.id] || 0) * 100)}</span>
+                <span style="color:#5f6879">${Math.round(b.turnout * 100)}% turnout</span>
+              </span>
             </button>`;
           }).join('')}
         </div>
@@ -244,7 +271,6 @@
       <div class="stagebody">
         <span class="kicker">Target-seat tour</span>
         <h2>Which seats are you fighting for?</h2>
-        <p class="lede">First past the post rewards concentration. A day in the right constituency type moves forty seats a little; a national tour moves the country hardly at all.</p>
         <div class="opts">
           ${SEAT_TYPES.map(t => {
             const rows = proj.rows.filter(r => r.seat.type === t.id);
@@ -252,8 +278,12 @@
             const close = rows.filter(r => r.winner !== 'you' && (r.v.you - Math.max(r.v.granger, r.v.vale)) > -6).length;
             const local = (G.local[t.id] || 0);
             return `<button class="opt" data-type="${t.id}">
-              <b>${t.name} <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">${won}/${t.count}${local > 0.2 ? ' · +' + local.toFixed(1) + 'pt local swing' : ''}</span></b>
-              <span>${t.count} seats · ${close} within reach${close ? ' · ' + t.places.slice(0, 2).join(', ') : ''}</span>
+              <b>${icon('pin', 13)}<span>${t.name}</span></b>
+              <span class="optmeta">
+                <span style="font-family:var(--mono)">${won}/${t.count}</span>
+                <span>${icon('target', 11)}${close}</span>
+                ${local > 0.2 ? `<span style="color:var(--amber)">${icon('trend', 11)}+${local.toFixed(1)}</span>` : ''}
+              </span>
             </button>`;
           }).join('')}
         </div>
@@ -278,7 +308,6 @@
       <div class="stagebody">
         <span class="kicker">Policy launch</span>
         <h2>Which position do you shift?</h2>
-        <p class="lede">One step per launch. Blocs that wanted the move warm to you, the rest go cold, and your permanent appeal with everyone shifts. Reverse a recent move and the archive clips will find you. Move away from your members and they will find you too.</p>
         ${rows}
         <p style="margin:16px 0 0"><button class="btn ghost" data-back="1">&larr; Not this week</button></p>
       </div>
@@ -352,7 +381,7 @@
           <span><i style="background:${RIVALS.granger.colour}"></i>Granger</span>
           <span><i style="background:${RIVALS.vale.colour}"></i>Vale</span>
         </div>
-        ${pollTable()}
+        ${pollTable(pav)}
       </div>
 
       <div class="panel">
@@ -362,6 +391,7 @@
           <i style="width:${proj.counts.granger / 1.2}%;background:${RIVALS.granger.colour}"></i>
           <i style="width:${proj.counts.vale / 1.2}%;background:${RIVALS.vale.colour}"></i>
           <i style="width:${proj.counts.other / 1.2}%;background:#4b5466"></i>
+          <em class="majline" title="Majority: 61 seats"></em>
         </div>
         <div class="seatlegend">
           <span style="color:var(--amber)">${proj.counts.you}</span>
@@ -387,20 +417,20 @@
       </div>`;
   }
 
-  function pollTable() {
+  function pollTable(pav) {
     const rows = G.polls.slice(-3).reverse();
     return `<table class="ptab">
-      <thead><tr><th>Firm</th><th>Fieldwork</th><th>n</th><th>You</th><th>Gr</th><th>Va</th></tr></thead>
+      <colgroup><col style="width:38%"><col style="width:18%"><col style="width:15%"><col style="width:14%"><col style="width:15%"></colgroup>
+      <thead><tr><th>Firm</th><th>Field</th><th>You</th><th>Gr</th><th>Va</th></tr></thead>
       <tbody>${rows.map(p => `<tr>
-        <td>${esc(p.firm.split(' ')[0])}</td>
+        <td class="firm">${esc(p.firm.split(' ')[0])}</td>
         <td style="color:#5f6879">${p.fieldwork}</td>
-        <td style="color:#5f6879">${p.n}</td>
         <td style="color:var(--amber);font-weight:600">${p.you.toFixed(1)}</td>
         <td>${p.granger.toFixed(1)}</td>
         <td>${p.vale.toFixed(1)}</td>
       </tr>`).join('')}</tbody>
     </table>
-    <div style="font-family:var(--mono);font-size:9.5px;color:#5f6879;margin-top:6px">MoE ±${(G.polls[G.polls.length - 1].moe || 2.5)} · published polls carry error. Yours does not.</div>`;
+    <div class="ptabmeta">${icon('info', 10)}±${(pav.moe || 2.5).toFixed(1)} · n=${G.polls[G.polls.length - 1].n}</div>`;
   }
 
   function chartSVG() {
@@ -461,7 +491,7 @@
 
     if (t.dataset.act) {
       const a = ACTION_BY_ID[t.dataset.act];
-      if (!canRun(G, a)) { toast(G.funds < a.funds ? 'Not enough cash.' : 'That breaks the spending limit.'); return; }
+      if (!canRun(G, a)) { toast('Not enough cash for that.'); return; }
       if (a.pick === 'bloc') { G._sub = { id: a.id, kind: 'bloc' }; G.phase = 'sub'; renderGame(); return; }
       if (a.pick === 'type') { G._sub = { id: a.id, kind: 'type' }; G.phase = 'sub'; renderGame(); return; }
       if (a.pick === 'axis') { G._sub = { id: 'policy', kind: 'axis' }; G.phase = 'sub'; renderGame(); return; }
@@ -604,14 +634,14 @@
     const won = c.you >= MAJORITY;
     const head = $('#el-head'), sub = $('#el-sub');
     head.innerHTML = `${c.you} seats <em style="color:var(--muted);font-size:.5em;font-style:normal">/ 120</em>`;
-    sub.textContent = `${R.national.you.toFixed(1)}% of the vote · turnout ${R.turnout.toFixed(1)}% · ${R.gains.length} gains, ${R.losses.length} losses`;
+    sub.textContent = `${R.national.you.toFixed(1)}% of the vote · turnout ${R.turnout.toFixed(1)}% · ${R.gains.length} gain${R.gains.length === 1 ? '' : 's'}, ${R.losses.length} loss${R.losses.length === 1 ? '' : 'es'}`;
 
     const skip = $('#el-skip');
     if (skip) skip.style.display = 'none';
 
     const V = verdictFor(G, { counts: c, national: R.national, turnout: R.turnout, gains: R.gains, losses: R.losses, bestType: R.bestType });
     const cs = coalitionState(G, { counts: c });
-    const canNegotiate = cs && !cs.impossible && c.you < MAJORITY;
+    const canNegotiate = cs && !cs.impossible && c.you < MAJORITY && c.you >= c.granger && c.you >= c.vale;
 
     $('#verdict').innerHTML = `
       <div class="verdict">
@@ -656,7 +686,7 @@
       <div class="verdict">
         <span class="kicker">Coalition talks · round ${i + 1} of ${demands.length}</span>
         <h3>${cs.partner === 'other' ? 'The crossbench' : RIVALS[cs.partner].party} wants something</h3>
-        <p style="color:var(--muted);font-size:13px">You hold ${cs.counts ? cs.counts.you : ''}${cs.counts ? ' seats' : ''}. You need ${cs.need} more to govern. ${partnerName} has ${cs.seats}. Their price:</p>
+        <p style="color:var(--muted);font-size:13px">You hold ${cs.counts.you} seats. You need ${cs.need} more to govern, and ${partnerName} has ${cs.seats}. Their price:</p>
         <div class="flash" style="border-left-color:${cs.partner === 'other' ? '#4b5466' : RIVALS[cs.partner].colour}">
           <b>${esc(d.text)}</b>
           <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(d.detail)}</div>

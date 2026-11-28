@@ -32,9 +32,10 @@ The poll-of-polls is an average of recent fieldwork. There is a hidden, fixed
 polling bias in every campaign. If you want the truth, you have to pay for
 private polling.
 
-**Money is a hard constraint.** A statutory weekly spending cap, staff overheads
-every week, and fundraising that depends on how much business trusts you. You
-cannot do everything, which is the entire point.
+**Money is a hard constraint.** Staff overheads every week, small-donor income,
+fundraising that depends on how much business trusts you, and a statutory
+campaign spending limit that the Electoral Commission does enforce — with a fine
+and an investigation. You cannot do everything, which is the entire point.
 
 **Party unity.** Your members have instincts. Move the platform away from them and
 they stop knocking on doors, then start briefing journalists.
@@ -71,5 +72,7 @@ node test/exp.js
 ## Design notes
 
 - The engine is deterministic given a seed, so a campaign can be replayed.
+- Icons are inline SVG, so the interface has no icon font, no emoji dependency
+  and no network requests at all. The whole game is one file.
 - Nothing is stored: no localStorage, no cookies, no analytics.
 - The name, the party and the country are fictional. The trade-offs are not.
